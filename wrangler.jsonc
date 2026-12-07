@@ -11,7 +11,7 @@
     { "pattern": "greyarcade.co.uk", "custom_domain": true },
     { "pattern": "www.greyarcade.co.uk", "custom_domain": true }
   ],
-  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/games/*"] },
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
   "durable_objects": { "bindings": [{ "name": "ACCOUNTS", "class_name": "Accounts" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Accounts"] }]
   // Set in Cloudflare (Settings > Variables and Secrets), never in this file: ADMIN_EMAILS, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
