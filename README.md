@@ -3,7 +3,7 @@
 The arcade website for Greyson's games: a fox-coin brand, coins and a G's Pass to play, and a tee shop.
 
 - `public/index.html` is the home page: the games list, passes, tees, about, and the sign-in and account boxes.
-- `public/img/` holds the game covers and the Jumpy Jumpy characters (rendered from the game's own drawing code).
+- `public/img/` holds the gorilla mascot (`gorilla.webp`, `gorilla-logo.webp`), the game covers and the Jumpy Jumpy characters (rendered from the game's own drawing code).
 - `public/games/<name>/` holds each game that lives inside the arcade (Six Elements, Zombie Snipe, Chalk Guy Cat Dash, Gone Fishing, Bedtime Chalk Guy). Gone Fishing's source lives in the gonefishing repo; copy its `index.html` and `three.module.min.js` here to update it.
 - **Jumpy Jumpy On Tour**, the main game, stays in its own repo (GreysonGame2) and Worker (greysonetestgame) so its worldwide score board keeps working. The arcade opens it inside the page and charges a coin.
 - `worker/index.js` is the back end (accounts, coins, passes, Stripe), described below.
@@ -41,7 +41,7 @@ Until both Stripe secrets are set, sign-in and free plays work, and the buy butt
 
 To let yourself see orders, add a **Secret** in Cloudflare called `ADMIN_EMAILS` with your account email (or several, separated by commas), then create an arcade account with that email.
 
-Print-ready artwork lives in `print/` (transparent PNGs at print size), starting with `jumpy-jumpy-tee-print.png`.
+Print-ready artwork lives in `print/` (transparent PNGs at print size), starting with `jumpy-jumpy-tee-print.png` and `gorilla-tee-print.png` (the gorilla is 1536 × 1024; ask the artist or image tool for a bigger version before printing large).
 
 Orders aren't sent to a printer automatically yet. For now, place each one with your print-on-demand service (Teemill, Printful and so on) by hand from the orders page, then mark it as posted.
 
