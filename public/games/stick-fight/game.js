@@ -99,10 +99,21 @@ addEventListener('keydown', e => {
   }
   if (onKey) onKey(e);
 });
-addEventListener('pointerdown', e => {
-  ac();
-  if (G.scene !== 'play' || G.paused || e.target.closest('button,.ov.on')) return;
-  e.preventDefault(); tap(e.clientX < innerWidth / 2 ? -1 : 1);
+// which half was touched: measured against the visible screen, so it still works when a phone shows the game in a frame
+function sideOf(x) {
+  const vv = window.visualViewport, r = cv.getBoundingClientRect();
+  const visL = Math.max(r.left, vv ? vv.offsetLeft : 0), visR = Math.min(r.right, vv ? vv.offsetLeft + vv.width : innerWidth, document.documentElement.clientWidth || innerWidth);
+  return x < (visL + visR) / 2 ? -1 : 1;
+}
+const blocked = t => !t || !t.closest || t.closest('button,.ov.on');
+addEventListener('touchstart', e => { // phones: every finger counts, two thumbs at once is fine
+  ac(); if (G.scene !== 'play' || G.paused || blocked(e.target)) return;
+  e.preventDefault(); for (const t of e.changedTouches) tap(sideOf(t.clientX));
+}, { passive: false });
+addEventListener('pointerdown', e => { // mouse and pen (touches are handled above)
+  if (e.pointerType === 'touch') return;
+  ac(); if (G.scene !== 'play' || G.paused || blocked(e.target)) return;
+  e.preventDefault(); tap(sideOf(e.clientX));
 }, { passive: false });
 
 /* ---------- state ---------- */
@@ -169,7 +180,7 @@ function nearestOnSide(s, R) {
 }
 function doTap(s) {
   const p = G.player; p.dir = s;
-  const t = nearestOnSide(s, reach());
+  const t = nearestOnSide(s, reach()) || nearestOnSide(s, reach() * 1.6); // a bit early still counts: you dash in
   if (!t) { // a miss: you lunge and wobble, and the combo breaks
     p.state = 'whiff'; p.t = 0; p.sx = p.x; p.tx = p.x + s * 70; G.misses++;
     if (G.combo >= 5) word(p.x, GY - 190, 'COMBO LOST', '#9aa0b8', 26);
