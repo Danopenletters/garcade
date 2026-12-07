@@ -1,6 +1,7 @@
 // G's Arcade Worker: accounts, coins, G's Pass, Stripe payments and game gating.
 // Static files come from ./public (env.ASSETS). Everything under /api/* and /games/* runs through here first.
 import { DurableObject } from "cloudflare:workers";
+import BADGES from "../public/badges.json";
 
 const FREE_PER_DAY = 3;
 const FREE_GAMES = ["bedtime-chalk-guy"];          // play without a coin
@@ -15,6 +16,12 @@ const TEES = { gorilla: "G's Arcade Gorilla", jumpy: "Jumpy Jumpy On Tour", crew
 const SIZES = ["Kids 3–4", "Kids 5–6", "Kids 7–8", "Kids 9–11", "Kids 12–13", "Adult S", "Adult M", "Adult L", "Adult XL"];
 const teePrice = (size) => (size.startsWith("Kids") ? 1600 : 2000);
 const SHIPPING = 395, FREE_SHIP_FROM = 3500, PASS_DISCOUNT = 0.1;
+// Prize Zone: tickets are earned by playing (1 a minute, double with a G's Pass) and spent on the Egg Grabber
+const TICKET_DAILY_CAP = 60, TICK_GAP_MS = 55000, GRAB_COST = 10;
+const RARITY_ODDS = [["common", 55], ["rare", 27], ["epic", 14], ["legendary", 4]];
+const DUPE_REFUND = { common: 2, rare: 3, epic: 5, legendary: 8 };
+const BY_RARITY = Object.fromEntries(RARITY_ODDS.map(([r]) => [r, BADGES.filter((b) => b.r === r)]));
+const randInt = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 const SESSION_DAYS = 30;
 const PLAY_HOURS = 6;
 
@@ -47,8 +54,15 @@ export class Accounts extends DurableObject {
       CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER);
       CREATE TABLE IF NOT EXISTS fails(email TEXT PRIMARY KEY, n INTEGER, until INTEGER);
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS badges(user_id INTEGER, badge_id INTEGER, n INTEGER DEFAULT 1, first_at INTEGER, PRIMARY KEY(user_id, badge_id));
       CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, user_id INTEGER, items TEXT, subtotal INTEGER, discount INTEGER, shipping INTEGER, total INTEGER,
         status TEXT, email TEXT, name TEXT, address TEXT, session TEXT, created INTEGER, paid INTEGER, sent INTEGER);`);
+    this.migrate();
+  }
+  migrate() {
+    for (const col of ["tickets INTEGER DEFAULT 0", "nick TEXT", "shown INTEGER", "last_tick INTEGER DEFAULT 0", "tick_day TEXT", "tick_today INTEGER DEFAULT 0", "grabs INTEGER DEFAULT 0"]) {
+      try { this.sql.exec("ALTER TABLE users ADD COLUMN " + col); } catch (e) { /* already there */ }
+    }
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   secret() { // signing key for play and guest cookies, made once and kept here
@@ -60,7 +74,10 @@ export class Accounts extends DurableObject {
     if (!u) return null;
     if (u.free_day !== ukDay()) { this.sql.exec("UPDATE users SET free_left=?, free_day=? WHERE id=?", FREE_PER_DAY, ukDay(), u.id); u.free_left = FREE_PER_DAY; }
     const pass = u.sub_status === "active" || u.sub_status === "trialing";
-    return { email: u.email, coins: u.coins, free: u.free_left, pass, plan: pass ? u.sub_plan : null, canManage: !!u.customer };
+    const earned = u.tick_day === ukDay() ? u.tick_today || 0 : 0;
+    const owned = this.one("SELECT COUNT(*) AS c FROM badges WHERE user_id=?", u.id).c;
+    return { email: u.email, coins: u.coins, free: u.free_left, pass, plan: pass ? u.sub_plan : null, canManage: !!u.customer,
+      tickets: u.tickets || 0, nick: u.nick || null, shown: u.shown || null, owned, earnedToday: earned, earnCap: TICKET_DAILY_CAP * (pass ? 2 : 1) };
   }
   async signup(email, pw) {
     if (this.one("SELECT id FROM users WHERE email=?", email)) return { error: "There's already an account with that email. Try signing in." };
@@ -115,6 +132,51 @@ export class Accounts extends DurableObject {
     if (used >= FREE_PER_DAY) return { ok: false, reason: "guest" };
     used++;
     return { ok: true, guest: `${day}.${used}.${await hmac(key, day + "." + used)}`, guestLeft: FREE_PER_DAY - used };
+  }
+  // ---- Prize Zone ----
+  async tick(token, playCookie, game) {
+    const u = await this.user(token);
+    if (!u) return { error: "signin" };
+    const v = this.view(u);
+    if (!(await this.checkPlay(playCookie, game, token))) return { error: "Not playing" };
+    const now = Date.now(), day = ukDay();
+    const today = u.tick_day === day ? u.tick_today || 0 : 0;
+    const per = v.pass ? 2 : 1, cap = TICKET_DAILY_CAP * per;
+    const gap = this.env.DEV_TICK_GAP_MS ? +this.env.DEV_TICK_GAP_MS : TICK_GAP_MS; // DEV_TICK_GAP_MS: local testing only
+    if (now - (u.last_tick || 0) < gap) return { ok: false, wait: true, me: v };
+    if (today >= cap) { this.sql.exec("UPDATE users SET last_tick=?, tick_day=?, tick_today=? WHERE id=?", now, day, today, u.id); return { ok: false, capped: true, me: v }; }
+    const add = Math.min(per, cap - today);
+    this.sql.exec("UPDATE users SET tickets=tickets+?, last_tick=?, tick_day=?, tick_today=? WHERE id=?", add, now, day, today + add, u.id);
+    return { ok: true, added: add, me: this.view(this.one("SELECT * FROM users WHERE id=?", u.id)) };
+  }
+  async grab(token) {
+    const u = await this.user(token);
+    if (!u) return { error: "signin" };
+    if ((u.tickets || 0) < GRAB_COST) return { error: "tickets", me: this.view(u) };
+    let roll = randInt(100), rarity = "common";
+    for (const [r, w] of RARITY_ODDS) { if (roll < w) { rarity = r; break; } roll -= w; }
+    const pool = BY_RARITY[rarity], badge = pool[randInt(pool.length)];
+    const had = this.one("SELECT n FROM badges WHERE user_id=? AND badge_id=?", u.id, badge.id);
+    const refund = had ? DUPE_REFUND[rarity] : 0;
+    this.sql.exec("UPDATE users SET tickets=tickets-?+?, grabs=grabs+1 WHERE id=?", GRAB_COST, refund, u.id);
+    if (had) this.sql.exec("UPDATE badges SET n=n+1 WHERE user_id=? AND badge_id=?", u.id, badge.id);
+    else this.sql.exec("INSERT INTO badges(user_id,badge_id,n,first_at) VALUES(?,?,1,?)", u.id, badge.id, Date.now());
+    if (!had && !u.shown) this.sql.exec("UPDATE users SET shown=? WHERE id=?", badge.id, u.id);
+    return { ok: true, badge: badge.id, rarity, isNew: !had, refund, me: this.view(this.one("SELECT * FROM users WHERE id=?", u.id)) };
+  }
+  async collection(token) {
+    const u = await this.user(token);
+    if (!u) return { error: "signin" };
+    const rows = this.sql.exec("SELECT badge_id AS id, n FROM badges WHERE user_id=?", u.id).toArray();
+    return { badges: rows, me: this.view(u) };
+  }
+  async profile(token, nick, shown) {
+    const u = await this.user(token);
+    if (!u) return { error: "signin" };
+    if (shown !== undefined && shown !== null && !this.one("SELECT n FROM badges WHERE user_id=? AND badge_id=?", u.id, shown)) return { error: "You haven't collected that badge yet." };
+    if (nick !== undefined) this.sql.exec("UPDATE users SET nick=? WHERE id=?", nick, u.id);
+    if (shown !== undefined) this.sql.exec("UPDATE users SET shown=? WHERE id=?", shown, u.id);
+    return { me: this.view(this.one("SELECT * FROM users WHERE id=?", u.id)) };
   }
   async playToken(game) { const exp = Date.now() + PLAY_HOURS * 36e5; return `${game}.${exp}.${await hmac(this.secret(), game + "." + exp)}`; }
   async checkPlay(cookie, game, token) {
@@ -234,6 +296,38 @@ export default {
         h.append("set-cookie", setCookie("gplay", await db.playToken(game), PLAY_HOURS * 3600));
         if (r.guest) h.append("set-cookie", setCookie("gguest", r.guest, 2 * 86400));
         return new Response(JSON.stringify({ ok: true, me: r.me || null, guestLeft: r.guestLeft }), { headers: h });
+      }
+
+      // ---- Prize Zone ----
+      if (path === "/api/tick" && req.method === "POST") {
+        const game = String(body.game || "");
+        if (!PAID_GAMES.includes(game)) return json({ ok: false, error: "This game doesn't earn tickets." }, 400);
+        const r = await db.tick(token, c.gplay, game);
+        if (r.error === "signin") return json({ error: "signin" }, 401);
+        return json(r, r.error ? 400 : 200);
+      }
+      if (path === "/api/grab" && req.method === "POST") {
+        const r = await db.grab(token);
+        if (r.error === "signin") return json({ error: "signin" }, 401);
+        if (r.error === "tickets") return json({ error: "You need " + GRAB_COST + " tickets for a grab. Play some games to earn more!", me: r.me }, 402);
+        return json(r);
+      }
+      if (path === "/api/badges") {
+        const r = await db.collection(token);
+        if (r.error) return json({ error: "signin" }, 401);
+        return json(r);
+      }
+      if (path === "/api/profile" && req.method === "POST") {
+        let nick, shown;
+        if (body.nick !== undefined) {
+          nick = String(body.nick || "").trim().replace(/\s+/g, " ");
+          if (nick && !/^[A-Za-z0-9 _-]{2,16}$/.test(nick)) return json({ error: "Nicknames are 2 to 16 letters, numbers, spaces, - or _." }, 400);
+          if (!nick) nick = null;
+        }
+        if (body.shown !== undefined) shown = body.shown === null ? null : parseInt(body.shown, 10) || null;
+        const r = await db.profile(token, nick, shown);
+        if (r.error === "signin") return json({ error: "signin" }, 401);
+        return json(r, r.error ? 400 : 200);
       }
 
       if (path === "/api/checkout" && req.method === "POST") {

@@ -32,6 +32,14 @@ Until both Stripe secrets are set, sign-in and free plays work, and the buy butt
 5. In Stripe, go to **Settings → Billing → Customer portal** and save it once, so Manage billing works.
 6. Test with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC. When it all works, repeat steps 1 to 4 with the live keys.
 
+## Prize Zone
+
+- **Tickets** are a separate currency earned by playing: 1 a minute while a paid game is open (2 with a G's Pass), up to 60 a day (120 with a pass). The page asks for a ticket once a minute; the server only pays out if the player has a live play ticket for that game and a minute has passed.
+- **Egg Grabber**: 10 tickets a grab. Odds: common 55%, rare 27%, epic 14%, legendary 4%. A duplicate gives back 2, 3, 5 or 8 tickets by rarity.
+- **Badges**: 100 in `public/badges.json` (20 subjects × Neon, Hot, Cosmic, Shadow, Golden). The art is drawn in `badgeSVG()` in `public/index.html`; open `/?gallery` to see all 100.
+- **Nickname and shown badge**: set from the account box and the collection. Nicknames are 2–16 letters, numbers, spaces, `-` or `_`, and are only shown to the player themselves for now.
+- Settings live at the top of `worker/index.js` (`TICKET_DAILY_CAP`, `GRAB_COST`, `RARITY_ODDS`, `DUPE_REFUND`).
+
 ## Tee shop
 
 - **Basket**: pick a tee and a size, then open the basket (top right) to change quantities. It's kept in the visitor's browser.
