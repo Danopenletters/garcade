@@ -10,6 +10,11 @@ const PRODUCTS = {
   pass_month: { name: "G's Pass (monthly)",             amount: 399, mode: "subscription", interval: "month" },
   pass_year:  { name: "G's Pass (yearly)",              amount: 2900, mode: "subscription", interval: "year" },
 };
+// Tee shop: prices are set here, never trusted from the browser
+const TEES = { crest: "Fox Coin", vs: "Cat vs Shark", bear: "Bear Mode", dog: "Player 2", chalk: "Chalk Guy", coons: "Maine Coon Chaos" };
+const SIZES = ["Kids 3–4", "Kids 5–6", "Kids 7–8", "Kids 9–11", "Kids 12–13", "Adult S", "Adult M", "Adult L", "Adult XL"];
+const teePrice = (size) => (size.startsWith("Kids") ? 1600 : 2000);
+const SHIPPING = 395, FREE_SHIP_FROM = 3500, PASS_DISCOUNT = 0.1;
 const SESSION_DAYS = 30;
 const PLAY_HOURS = 6;
 
@@ -41,7 +46,9 @@ export class Accounts extends DurableObject {
       CREATE TABLE IF NOT EXISTS sessions(hash TEXT PRIMARY KEY, user_id INTEGER, exp INTEGER);
       CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER);
       CREATE TABLE IF NOT EXISTS fails(email TEXT PRIMARY KEY, n INTEGER, until INTEGER);
-      CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);`);
+      CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, user_id INTEGER, items TEXT, subtotal INTEGER, discount INTEGER, shipping INTEGER, total INTEGER,
+        status TEXT, email TEXT, name TEXT, address TEXT, session TEXT, created INTEGER, paid INTEGER, sent INTEGER);`);
   }
   one(q, ...a) { return this.sql.exec(q, ...a).toArray()[0] || null; }
   secret() { // signing key for play and guest cookies, made once and kept here
@@ -88,7 +95,7 @@ export class Accounts extends DurableObject {
   }
   async me(token) { return this.view(await this.user(token)); }
   async signout(token) { if (token) this.sql.exec("DELETE FROM sessions WHERE hash=?", await sha(token)); return {}; }
-  async userId(token) { const u = await this.user(token); return u ? { id: u.id, email: u.email, customer: u.customer } : null; }
+  async userId(token) { const u = await this.user(token); return u ? { id: u.id, email: u.email, customer: u.customer, pass: this.view(u).pass } : null; }
 
   // spend a play: pass = free, then today's free coins, then bought coins
   async spend(token, guestCookie) {
@@ -115,6 +122,20 @@ export class Accounts extends DurableObject {
     const u = await this.user(token); return !!(u && this.view(u).pass);
   }
 
+  // tee orders
+  newOrder(o) {
+    const id = "G" + rand(4).toUpperCase();
+    this.sql.exec("INSERT INTO orders(id,user_id,items,subtotal,discount,shipping,total,status,created) VALUES(?,?,?,?,?,?,?,'pending',?)",
+      id, o.userId || null, JSON.stringify(o.items), o.subtotal, o.discount, o.shipping, o.total, Date.now());
+    return id;
+  }
+  orderSession(id, session) { this.sql.exec("UPDATE orders SET session=? WHERE id=?", session, id); }
+  orders() {
+    return this.sql.exec("SELECT * FROM orders WHERE status!='pending' ORDER BY created DESC LIMIT 500").toArray()
+      .map((o) => ({ ...o, items: JSON.parse(o.items || "[]"), address: o.address ? JSON.parse(o.address) : null }));
+  }
+  markSent(id, sent) { this.sql.exec("UPDATE orders SET status=?, sent=? WHERE id=? AND status!='pending'", sent ? "sent" : "paid", sent ? Date.now() : null, id); return {}; }
+
   // Stripe webhook results (each event handled once)
   stripeEvent(ev) {
     if (this.one("SELECT id FROM events WHERE id=?", ev.id)) return { dup: true };
@@ -122,8 +143,15 @@ export class Accounts extends DurableObject {
     const o = ev.data.object;
     if (ev.type === "checkout.session.completed") {
       const uid = +(o.metadata && o.metadata.user_id), kind = o.metadata && o.metadata.kind;
-      if (!uid) return {};
-      if (o.customer) this.sql.exec("UPDATE users SET customer=? WHERE id=?", o.customer, uid);
+      if (!uid && kind !== "tees") return {};
+      if (o.customer && uid) this.sql.exec("UPDATE users SET customer=? WHERE id=?", o.customer, uid);
+      if (kind === "tees" && o.metadata.order_id && o.payment_status === "paid") {
+        const sh = (o.collected_information && o.collected_information.shipping_details) || o.shipping_details || {};
+        const cd = o.customer_details || {};
+        this.sql.exec("UPDATE orders SET status='paid', paid=?, email=?, name=?, address=? WHERE id=? AND status='pending'",
+          Date.now(), cd.email || null, sh.name || cd.name || null, JSON.stringify(sh.address || cd.address || null), o.metadata.order_id);
+        return {};
+      }
       if (kind === "coins" && o.payment_status === "paid") this.sql.exec("UPDATE users SET coins=coins+20 WHERE id=?", uid);
       if (kind && kind.startsWith("pass") && o.subscription) this.sql.exec("UPDATE users SET sub_id=?, sub_status='active', sub_plan=? WHERE id=?", o.subscription, kind, uid);
     }
@@ -140,9 +168,10 @@ const cookies = (req) => Object.fromEntries((req.headers.get("cookie") || "").sp
 const setCookie = (name, value, maxAge) => `${name}=${encodeURIComponent(value)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 const okEmail = (e) => typeof e === "string" && e.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
+// STRIPE_API_BASE is only for local testing against a fake Stripe; leave it unset in Cloudflare
 async function stripe(env, path, params) {
   const body = new URLSearchParams(params);
-  const r = await fetch("https://api.stripe.com/v1/" + path, { method: "POST", headers: { authorization: "Bearer " + env.STRIPE_SECRET_KEY, "content-type": "application/x-www-form-urlencoded" }, body });
+  const r = await fetch((env.STRIPE_API_BASE || "https://api.stripe.com/v1/") + path, { method: "POST", headers: { authorization: "Bearer " + env.STRIPE_SECRET_KEY, "content-type": "application/x-www-form-urlencoded" }, body });
   const d = await r.json();
   if (!r.ok) throw new Error((d.error && d.error.message) || "Stripe error");
   return d;
@@ -224,6 +253,54 @@ export default {
         if (p.interval) { params["line_items[0][price_data][recurring][interval]"] = p.interval; params["subscription_data[metadata][user_id]"] = String(u.id); }
         const s = await stripe(env, "checkout/sessions", params);
         return json({ url: s.url });
+      }
+
+      if (path === "/api/basket" && req.method === "POST") {
+        // price the basket on the server, then send it to Stripe Checkout with a UK delivery address
+        const lines = Array.isArray(body.items) ? body.items.slice(0, 20) : [];
+        const items = [];
+        for (const l of lines) {
+          const qty = Math.min(10, Math.max(1, parseInt(l.qty, 10) || 1));
+          if (!TEES[l.id] || !SIZES.includes(l.size)) return json({ error: "Something in your basket isn't in the shop any more." }, 400);
+          items.push({ id: l.id, name: TEES[l.id], size: l.size, qty, unit: teePrice(l.size) });
+        }
+        if (!items.length) return json({ error: "Your basket is empty." }, 400);
+        if (!payOn) return json({ error: "Payments aren't switched on yet." }, 503);
+        const u = await db.userId(token);
+        const pass = !!(u && u.pass);
+        const subtotal = items.reduce((a, i) => a + i.unit * i.qty, 0);
+        const unitAfter = (unit) => (pass ? Math.round(unit * (1 - PASS_DISCOUNT)) : unit);
+        const discounted = items.reduce((a, i) => a + unitAfter(i.unit) * i.qty, 0);
+        const shipping = discounted >= FREE_SHIP_FROM ? 0 : SHIPPING;
+        const orderId = await db.newOrder({ userId: u && u.id, items, subtotal, discount: subtotal - discounted, shipping, total: discounted + shipping });
+        const params = {
+          mode: "payment", success_url: url.origin + "/?order=" + orderId + "#shop", cancel_url: url.origin + "/#shop",
+          "metadata[kind]": "tees", "metadata[order_id]": orderId, "payment_intent_data[metadata][order_id]": orderId,
+          "shipping_address_collection[allowed_countries][0]": "GB", "phone_number_collection[enabled]": "false",
+          "shipping_options[0][shipping_rate_data][type]": "fixed_amount",
+          "shipping_options[0][shipping_rate_data][fixed_amount][amount]": String(shipping),
+          "shipping_options[0][shipping_rate_data][fixed_amount][currency]": "gbp",
+          "shipping_options[0][shipping_rate_data][display_name]": shipping ? "UK delivery" : "Free UK delivery",
+        };
+        if (u) { params["metadata[user_id]"] = String(u.id); if (u.customer) params.customer = u.customer; else params.customer_email = u.email; }
+        items.forEach((i, n) => {
+          params[`line_items[${n}][quantity]`] = String(i.qty);
+          params[`line_items[${n}][price_data][currency]`] = "gbp";
+          params[`line_items[${n}][price_data][unit_amount]`] = String(unitAfter(i.unit));
+          params[`line_items[${n}][price_data][product_data][name]`] = `${i.name} T-shirt (${i.size})${pass ? ", G's Pass 10% off" : ""}`;
+        });
+        const sess = await stripe(env, "checkout/sessions", params);
+        await db.orderSession(orderId, sess.id);
+        return json({ url: sess.url });
+      }
+
+      // orders page for the shop owner (emails listed in the ADMIN_EMAILS setting)
+      if (path === "/api/orders" || path === "/api/orders/sent") {
+        const u = await db.userId(token);
+        const admins = String(env.ADMIN_EMAILS || "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
+        if (!u || !admins.includes(u.email)) return json({ error: "Only the shop owner can see orders." }, 403);
+        if (path === "/api/orders/sent" && req.method === "POST") { await db.markSent(String(body.id || ""), !!body.sent); return json({ ok: true }); }
+        return json({ orders: await db.orders() });
       }
 
       if (path === "/api/portal" && req.method === "POST") {

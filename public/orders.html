@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>G's Arcade orders</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  the shop owner's packing list: plain, quick to scan
+   IDEA   a dispatch clipboard: one card per order, address big enough to copy onto a parcel
+   COLOUR the arcade's fox orange header, plain cards below
+   TYPE   Lilita One for headings, Nunito for everything else
+   LAYOUT filter row, then order cards in a single column; stacks cleanly on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#fff7ec,#170d08);--ink:light-dark(#1b0f0a,#fff1e2);--soft:light-dark(#6b5446,#c9ad98);--card:light-dark(#fff,#24150d);--line:light-dark(#ecdac8,#3a2518)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:600 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+header{background:#ff6a1f;color:#1b0f0a;border-bottom:3px solid #1b0f0a;padding:16px max(5vw,16px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+header h1{font-size:clamp(30px,4vw,42px)}header a{color:#1b0f0a;font-weight:900}
+main{max-width:980px;margin:0 auto;padding:24px max(4vw,16px) 60px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar button{min-height:42px;padding:6px 16px;border-radius:999px;border:2px solid #1b0f0a;background:var(--card);color:var(--ink);font:900 15px Nunito,sans-serif;cursor:pointer}
+.bar button[aria-pressed=true]{background:#1b0f0a;color:#ffd23f}
+.bar span{margin-inline-start:auto;color:var(--soft);font-weight:800}
+.o{background:var(--card);border:3px solid #1b0f0a;border-radius:16px;padding:16px 18px;margin-bottom:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 24px}
+.o.sent{opacity:.62}
+.o h2{font-size:24px;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline}
+.o h2 small{font:800 14px Nunito,sans-serif;color:var(--soft)}
+.pill{font:900 13px Nunito,sans-serif;border-radius:8px;padding:2px 10px;background:#ff3f8e;color:#fff}.sent .pill{background:#6b5446}
+.addr{white-space:pre-line;font-size:17px;font-weight:800}
+ul{margin:0;padding-left:20px}.money{display:grid;grid-template-columns:auto auto;justify-content:start;gap:2px 16px;margin-top:8px;color:var(--soft)}.money b{color:var(--ink)}
+.acts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px}
+.acts button{min-height:44px;padding:8px 18px;border-radius:12px;border:3px solid #1b0f0a;background:#ffd23f;color:#1b0f0a;font:400 18px "Lilita One",Impact,sans-serif;cursor:pointer;box-shadow:3px 3px 0 #1b0f0a}
+.acts button.w{background:#fff}
+button:focus-visible{outline:3px solid #1f9bf0;outline-offset:3px}
+.msg{background:var(--card);border:3px dashed #1b0f0a;border-radius:16px;padding:28px;text-align:center;font-size:18px}
+@media(max-width:640px){.o{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>G's Arcade orders</h1><a href="/">Back to the arcade</a></header>
+<main>
+<div class="bar" id="bar" hidden><button type="button" data-f="paid" aria-pressed="true">To post</button><button type="button" data-f="sent" aria-pressed="false">Posted</button><button type="button" data-f="all" aria-pressed="false">All</button><span id="count"></span></div>
+<div id="list"><p class="msg">Loading orders…</p></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=p=>'£'+((p||0)/100).toFixed(2);
+const when=t=>t?new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'';
+let ORDERS=[],F='paid';
+const addrText=o=>{const a=o.address||{};return [o.name,a.line1,a.line2,a.city,a.state,a.postal_code,a.country==='GB'?'United Kingdom':a.country].filter(Boolean).join('\n')};
+function draw(){
+ const list=ORDERS.filter(o=>F==='all'||o.status===F);
+ $('count').textContent=`${list.length} order${list.length===1?'':'s'}`;
+ if(!list.length){$('list').innerHTML=`<p class="msg">${F==='paid'?'Nothing to post right now.':'No orders here yet.'}</p>`;return}
+ $('list').innerHTML=list.map(o=>`<article class="o${o.status==='sent'?' sent':''}">
+<h2>${esc(o.id)} <span class="pill">${o.status==='sent'?'Posted':'To post'}</span><small>Paid ${esc(when(o.paid||o.created))}${o.sent?' · posted '+esc(when(o.sent)):''}</small></h2>
+<div><div class="addr">${esc(addrText(o))}</div><p style="margin:8px 0 0;color:var(--soft);overflow-wrap:anywhere">${esc(o.email)}</p></div>
+<div><ul>${o.items.map(i=>`<li><b>${esc(i.qty)} × ${esc(i.name)}</b>, ${esc(i.size)}</li>`).join('')}</ul>
+<div class="money"><span>Tees</span><b>${money(o.subtotal)}</b>${o.discount?`<span>Pass discount</span><b>−${money(o.discount)}</b>`:''}<span>Delivery</span><b>${o.shipping?money(o.shipping):'Free'}</b><span>Paid</span><b>${money(o.total)}</b></div></div>
+<div class="acts"><button type="button" data-copy="${esc(o.id)}" class="w">Copy address</button><button type="button" data-sent="${esc(o.id)}" data-v="${o.status==='sent'?0:1}">${o.status==='sent'?'Mark as not posted':'Mark as posted'}</button></div>
+</article>`).join('')}
+async function load(){
+ const r=await fetch('/api/orders',{cache:'no-store'}).catch(()=>null);
+ if(!r){$('list').innerHTML='<p class="msg">Could not reach the arcade. Try again in a moment.</p>';return}
+ const j=await r.json().catch(()=>({}));
+ if(r.status===403){$('list').innerHTML='<p class="msg">Only the shop owner can see orders.<br>Sign in on the <a href="/">arcade</a> with the owner email, then come back.</p>';return}
+ if(!r.ok){$('list').innerHTML=`<p class="msg">${esc(j.error||'Something went wrong.')}</p>`;return}
+ ORDERS=j.orders||[];$('bar').hidden=false;draw()}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.f){F=b.dataset.f;document.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}
+ if(b.dataset.copy){const o=ORDERS.find(x=>x.id===b.dataset.copy);try{await navigator.clipboard.writeText(addrText(o));b.textContent='Copied'}catch(err){b.textContent='Select the address to copy'}setTimeout(()=>b.textContent='Copy address',1600)}
+ if(b.dataset.sent){b.disabled=true;await fetch('/api/orders/sent',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id:b.dataset.sent,sent:b.dataset.v==='1'})});load()}});
+load();
+}
+</script>
+</body></html>

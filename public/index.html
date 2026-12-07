@@ -55,7 +55,7 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <nav class="nav"><div class="wrap">
 <a class="brand" href="#top" aria-label="G's Arcade home"><svg viewBox="0 0 200 200"><use href="#coin"/></svg>G's Arcade</a>
 <div class="links"><a href="#games">Games</a><a href="#passes">Passes</a><a href="#shop">Tees</a><a href="#about">About</a></div>
-<button class="acct" id="acct" type="button">Sign in</button><span class="wallet" id="wallet"><svg viewBox="0 0 200 200"><use href="#coin"/></svg><span id="wal">3 coins</span></span>
+<button class="acct" id="acct" type="button">Sign in</button><button class="acct" id="bagbtn" type="button" aria-label="Open basket">Basket <b id="bagn">0</b></button><span class="wallet" id="wallet"><svg viewBox="0 0 200 200"><use href="#coin"/></svg><span id="wal">3 coins</span></span>
 </div></nav>
 
 <style>
@@ -158,7 +158,8 @@ select{font:800 16px Nunito,sans-serif;min-height:44px;border:2px solid #1b0f0a;
 <section class="band shop" id="shop"><div class="wrap">
 <div class="ghead"><h2>G's Arcade tees</h2><p>The crew on a T-shirt. Kids' sizes £16, adult sizes £20, printed when you order. Every tee helps pay for the next game.</p></div>
 <div class="tees" id="tlist"></div>
-<div class="bag"><span id="bagtxt">Your bag is empty.</span><button class="btn b" id="checkout" type="button">Checkout</button><span id="bagmsg" style="color:var(--soft);font-weight:700"></span></div>
+<div class="bag"><span id="bagtxt">Your basket is empty.</span><button class="btn b" id="checkout" type="button">View basket</button><span id="bagmsg" role="status" style="color:var(--soft);font-weight:700"></span></div>
+<p style="color:var(--soft);margin:10px 0 0">Kids' tees £16, adult tees £20. UK delivery £3.95, free over £35. G's Pass holders get 10% off.</p>
 </div></section>
 
 <style>
@@ -196,6 +197,30 @@ footer a{color:#ffd23f}
 .mbox{background:var(--bg);color:var(--ink);border:3px solid #1b0f0a;border-radius:20px;padding:24px;max-width:420px;box-shadow:6px 6px 0 #1b0f0a;display:grid;gap:14px}
 .mbox h3{font-size:30px}.mbox p{margin:0}
 </style>
+<style>
+.drawer{position:fixed;inset:0;z-index:55;display:none;background:rgba(27,15,10,.55)}
+.drawer.on{display:block}
+.dpanel{position:absolute;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--bg);color:var(--ink);border-left:3px solid #1b0f0a;display:flex;flex-direction:column}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:var(--fox);color:#1b0f0a;border-bottom:3px solid #1b0f0a}
+.dhead h3{font-size:30px}
+.dlist{flex:1;overflow:auto;padding:8px 18px}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:2px solid var(--line)}
+.line svg{width:64px;height:68px;background:light-dark(#ffe9d6,#3a2518);border-radius:10px}
+.line b{display:block;font-size:17px}.line small{color:var(--soft);font-size:14px}
+.qty{display:flex;align-items:center;gap:6px;margin-top:6px}
+.qty button{width:36px;height:36px;border-radius:10px;border:2px solid #1b0f0a;background:var(--card);color:var(--ink);font:900 18px Nunito,sans-serif;cursor:pointer}
+.qty span{min-width:22px;text-align:center;font-weight:900}
+.lp{text-align:right;font-weight:900;white-space:nowrap}.lp button{display:block;margin:6px 0 0 auto;background:none;border:0;color:var(--soft);font:800 14px Nunito,sans-serif;text-decoration:underline;cursor:pointer;min-height:32px}
+.dfoot{padding:14px 18px 18px;border-top:3px solid #1b0f0a;display:grid;gap:6px;background:var(--card)}
+.sum{display:flex;justify-content:space-between;gap:10px}.sum span:last-child{white-space:nowrap;font-weight:900}
+.sum.tot{font:400 26px "Lilita One",Impact,sans-serif;margin-top:4px}
+.dempty{text-align:center;padding:40px 10px;color:var(--soft)}
+</style>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dt"><div class="dpanel">
+<div class="dhead"><h3 id="dt">Your basket</h3><button class="btn w" id="dclose" type="button">Close</button></div>
+<div class="dlist" id="dlist"></div>
+<div class="dfoot" id="dfoot"></div>
+</div></div>
 <div class="player" id="player" role="dialog" aria-label="Game"><div class="pbar"><b id="ptitle">Game</b><button class="btn w" id="pclose" type="button">Back to arcade</button></div><iframe id="frame" title="Game" allow="autoplay; fullscreen"></iframe></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox"><h3 id="mt">Out of coins</h3><p id="mp">You've used today's free coins. Grab a coin bag or a G's Pass to keep playing.</p><div class="cta"><button class="btn p" id="mok" type="button">See passes</button><button class="btn w" id="mno" type="button">Close</button></div></div></div>
 
@@ -254,6 +279,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 let S={coins:3,pass:false,day:today(),bag:[]};
 try{const s=JSON.parse(localStorage.getItem('gsarcade')||'null');if(s)S=Object.assign(S,s)}catch(e){}
 if(S.day!==today()){S.day=today();if(S.coins<3)S.coins=3}
+{const m={};for(const l of S.bag){if(!l||!l.id)continue;const k=l.id+'|'+l.size;if(m[k])m[k].qty+=l.qty||1;else m[k]={id:l.id,size:l.size,qty:l.qty||1}}S.bag=Object.values(m)}
 const save=()=>{try{localStorage.setItem('gsarcade',JSON.stringify(S))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ----- server mode (live site) or preview mode (no server) -----
@@ -263,8 +289,28 @@ function wallet(){
  if(API){if(ME){$('wal').textContent=ME.pass?"G's Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.email}
   else{$('wal').textContent=`${GUEST} free play${GUEST===1?'':'s'} today`;$('acct').textContent='Sign in'}}
  else $('wal').textContent=S.pass?"G's Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
- const pass=API?!!(ME&&ME.pass):S.pass,n=S.bag.length,sum=S.bag.reduce((a,b)=>a+b.price,0)*(pass?.9:1);
- $('bagtxt').textContent=n?`Your bag: ${n} tee${n>1?'s':''}, £${sum.toFixed(2)}${pass?' (10% pass discount)':''}`:'Your bag is empty.';save()}
+ const t=totals(),n=t.count;$('bagn').textContent=n;
+ $('bagtxt').textContent=n?`Your basket: ${n} tee${n>1?'s':''}, £${(t.goods/100).toFixed(2)}${t.disc?' with your pass discount':''}`:'Your basket is empty.';
+ if($('drawer').classList.contains('on'))drawBag();save()}
+const money=p=>'£'+(p/100).toFixed(2);
+function totals(){const pass=API?!!(ME&&ME.pass):S.pass;let sub=0,goods=0,count=0;
+ for(const l of S.bag){const u=priceOf(l.size)*100;sub+=u*l.qty;goods+=(pass?Math.round(u*.9):u)*l.qty;count+=l.qty}
+ const ship=!count||goods>=3500?0:395;return{sub,goods,disc:sub-goods,ship,total:goods+ship,count}}
+function drawBag(){
+ if(!S.bag.length){$('dlist').innerHTML='<p class="dempty">Your basket is empty.<br>Pick a tee and a size to add it.</p>';$('dfoot').innerHTML='<button class="btn" type="button" data-shop="1">Shop tees</button>';return}
+ $('dlist').innerHTML=S.bag.map((l,i)=>{const t=TEES.find(x=>x.id===l.id)||{name:l.id,col:'#ccc',print:''};return `<div class="line"><svg viewBox="0 0 300 320" aria-hidden="true"><use href="#tee" color="${t.col}"/>${t.print}</svg><div><b>${esc(t.name)}</b><small>${esc(l.size)} · ${money(priceOf(l.size)*100)}</small><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-q="${i}" data-d="1" aria-label="One more">+</button></div></div><div class="lp">${money(priceOf(l.size)*100*l.qty)}<button type="button" data-rm="${i}">Remove</button></div></div>`}).join('');
+ const t=totals();
+ $('dfoot').innerHTML=`<div class="sum"><span>Tees</span><span>${money(t.sub)}</span></div>${t.disc?`<div class="sum"><span>G's Pass 10% off</span><span>−${money(t.disc)}</span></div>`:''}<div class="sum"><span>UK delivery${t.ship?'':' (free over £35)'}</span><span>${t.ship?money(t.ship):'Free'}</span></div>${t.ship?`<div class="sum" style="color:var(--soft);font-size:14px"><span>Spend ${money(3500-t.goods)} more for free delivery</span><span></span></div>`:''}<div class="sum tot"><span>Total</span><span>${money(t.total)}</span></div><button class="btn p" type="button" id="paybag">Checkout</button><p class="fine" style="margin:0">Delivery address and payment on the next page, secured by Stripe. UK only for now.</p>`}
+function openBag(){drawBag();$('drawer').classList.add('on');$('dclose').focus()}
+function closeBag(){$('drawer').classList.remove('on')}
+async function payBag(){
+ if(!S.bag.length)return;
+ if(!API){closeBag();return modal('Shop opens soon','Tee orders go live on the arcade website once payments are switched on. Your basket is saved in this browser.','OK')}
+ if(!PAY){closeBag();return modal('Nearly there',"Payments aren't switched on yet. Your basket is saved for when they are.",'OK')}
+ $('paybag').disabled=true;$('paybag').textContent='Opening checkout…';
+ const r=await api('basket',{items:S.bag}).catch(()=>({error:'Could not reach the arcade. Try again.'}));
+ if(r.url){location.href=r.url;return}
+ $('paybag').disabled=false;$('paybag').textContent='Checkout';closeBag();modal('Hmm',r.error||'Something went wrong. Try again.','OK')}
 $('glist').innerHTML=GAMES.map((g,i)=>`<article class="g${g.id?'':' soon'}"><div class="thumb"${g.bg?` style="background-image:url('${g.bg}')"`:''}>${g.art?ART[g.art]:''}<span class="tag">${esc(g.tag)}</span></div><div class="body"><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p><div class="row">${g.id?`<span class="cost">${g.cost?'1 coin':'Free'}</span><button class="btn" data-play="${i}" type="button">Play</button>`:`<span class="cost">Pass holders play first</span>`}</div></div></article>`).join('');
 $('tlist').innerHTML=TEES.map((t,i)=>`<article class="tee"><div class="art"><svg viewBox="0 0 300 320" role="img" aria-label="${esc(t.name)} T-shirt"><use href="#tee" color="${t.col}"/>${t.print}</svg></div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><div class="row"><select id="sz-${t.id}" aria-label="Size for ${esc(t.name)}">${SIZES.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" data-tee="${i}" type="button">Add · <span id="pr-${t.id}">£16</span></button></div></article>`).join('');
 const priceOf=s=>s.startsWith('Kids')?16:20;
@@ -314,12 +360,17 @@ document.addEventListener('click',async e=>{const a=e.target.closest('a.jjplay')
 $('pclose').onclick=()=>{$('player').classList.remove('on');$('frame').src='about:blank';document.body.style.overflow=''};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.play)play(+b.dataset.play);
- if(b.dataset.tee){const t=TEES[+b.dataset.tee],s=$('sz-'+t.id).value;S.bag.push({id:t.id,size:s,price:priceOf(s)});wallet();$('bagmsg').textContent=`Added ${t.name}, ${s}.`}
+ if(b.dataset.tee){const t=TEES[+b.dataset.tee],s=$('sz-'+t.id).value,l=S.bag.find(x=>x.id===t.id&&x.size===s);if(l)l.qty=Math.min(10,l.qty+1);else S.bag.push({id:t.id,size:s,qty:1});wallet();$('bagmsg').textContent=`Added ${t.name}, ${s}.`}
+ if(b.dataset.q){const l=S.bag[+b.dataset.q];l.qty=Math.max(1,Math.min(10,l.qty+(+b.dataset.d)));wallet()}
+ if(b.dataset.rm){S.bag.splice(+b.dataset.rm,1);wallet()}
+ if(b.dataset.shop){closeBag();document.getElementById('shop').scrollIntoView()}
+ if(b.id==='paybag')payBag();
  const k=b.dataset.buy;
  if(k==='free')document.getElementById('games').scrollIntoView();
  else if(k)buy(k)});
-$('checkout').onclick=()=>{if(!S.bag.length){$('bagmsg').textContent='Add a tee first.';return}modal('Shop opens soon','Tee orders are not live yet. Your bag is saved in this browser for when they are.','OK')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){close();$('auth').classList.remove('on');$('acctbox').classList.remove('on');if($('player').classList.contains('on'))$('pclose').click()}});
+$('checkout').onclick=openBag;$('bagbtn').onclick=openBag;$('dclose').onclick=closeBag;
+$('drawer').onclick=e=>{if(e.target.id==='drawer')closeBag()};
+addEventListener('keydown',e=>{if(e.key==='Escape'){close();closeBag();$('auth').classList.remove('on');$('acctbox').classList.remove('on');if($('player').classList.contains('on'))$('pclose').click()}});
 wallet();
 (async()=>{
  const r=await api('me').catch(()=>null);
@@ -328,6 +379,8 @@ wallet();
  try{const g=(localStorage.getItem('gsguest')||'').split(':');if(g[0]===S.day)GUEST=+g[1]}catch(e){}
  $('paynote').innerHTML=PAY?'<b>Safe checkout.</b> Payments are handled by Stripe. Passes renew until you cancel, which you can do any time from your account.':"<b>Nearly there.</b> Sign-in works, and payments are being switched on. You can still play your free plays every day.";
  wallet();
+ const oq=new URLSearchParams(location.search).get('order');
+ if(oq){history.replaceState(null,'',location.pathname+location.hash);S.bag=[];wallet();modal('Order placed!',`Thank you! Your order number is ${oq}. A receipt is on its way to your email, and we'll post your tees soon.`,'Nice')}
  if(new URLSearchParams(location.search).has('paid')){history.replaceState(null,'',location.pathname+location.hash);modal('Thank you!','Your payment went through. Your plays will show up in a moment.','Play now',()=>document.getElementById('games').scrollIntoView());
   for(let i=0;i<6;i++){await new Promise(f=>setTimeout(f,2000));const m=await api('me');if(m.me){ME=m.me;wallet()}}}
 })();

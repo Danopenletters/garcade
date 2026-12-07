@@ -20,7 +20,7 @@ The arcade website for Greyson's games: a fox-coin brand, coins and a G's Pass t
 
 ### Switching payments on
 
-Until both Stripe secrets are set, sign-in and free plays work and the buy buttons say payments are coming soon.
+Until both Stripe secrets are set, sign-in and free plays work, and the buy buttons and basket checkout say payments are coming soon.
 
 1. In Stripe, go to **Developers → API keys** and copy the **secret key**. Start with the test-mode key (`sk_test_...`).
 2. In Cloudflare, open **Workers → garcade → Settings → Variables and secrets** and add a **Secret** called `STRIPE_SECRET_KEY` with that key.
@@ -31,9 +31,16 @@ Until both Stripe secrets are set, sign-in and free plays work and the buy butto
 5. In Stripe, go to **Settings → Billing → Customer portal** and save it once, so Manage billing works.
 6. Test with Stripe's test card `4242 4242 4242 4242`, any future date and any CVC. When it all works, repeat steps 1 to 4 with the live keys.
 
-### Still in preview
+## Tee shop
 
-The tee shop bag. Tees need a print-on-demand service such as Teemill or Printful.
+- **Basket**: pick a tee and a size, then open the basket (top right) to change quantities. It's kept in the visitor's browser.
+- **Prices** are set in `worker/index.js` (`TEES`, `teePrice`, `SHIPPING`, `FREE_SHIP_FROM`), and the server works out the total, so nobody can change a price in their browser. Kids' tees £16, adult tees £20, UK delivery £3.95, free from £35, and G's Pass holders get 10% off.
+- **Checkout** is Stripe: it collects the UK delivery address and the payment, and emails a receipt. No account is needed.
+- **Orders page**: `/orders.html` lists paid orders with the delivery address, what to print and the total, with "Copy address" and "Mark as posted". Only emails listed in the `ADMIN_EMAILS` secret can open it (sign in on the arcade first).
+
+To let yourself see orders, add a **Secret** in Cloudflare called `ADMIN_EMAILS` with your account email (or several, separated by commas), then create an arcade account with that email.
+
+Orders aren't sent to a printer automatically yet. For now, place each one with your print-on-demand service (Teemill, Printful and so on) by hand from the orders page, then mark it as posted.
 
 Jumpy Jumpy lives on its own Worker, so the arcade charges a coin when it's opened from here, but its own address (greysonetestgame) is still free to open directly.
 
