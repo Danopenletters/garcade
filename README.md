@@ -4,7 +4,7 @@ The arcade website for Greyson's games: a fox-coin brand, coins and a G's Pass t
 
 - `public/index.html` is the home page: the games list, passes, tees, about, and the sign-in and account boxes.
 - `public/img/` holds the game covers and the Jumpy Jumpy characters (rendered from the game's own drawing code).
-- `public/games/<name>/` holds each game that lives inside the arcade (Six Elements, Zombie Snipe, Chalk Guy Cat Dash, Bedtime Chalk Guy).
+- `public/games/<name>/` holds each game that lives inside the arcade (Six Elements, Zombie Snipe, Chalk Guy Cat Dash, Gone Fishing, Bedtime Chalk Guy). Gone Fishing's source lives in the gonefishing repo; copy its `index.html` and `three.module.min.js` here to update it.
 - **Jumpy Jumpy On Tour**, the main game, stays in its own repo (GreysonGame2) and Worker (greysonetestgame) so its worldwide score board keeps working. The arcade opens it inside the page and charges a coin.
 - `worker/index.js` is the back end (accounts, coins, passes, Stripe), described below.
 - `wrangler.jsonc` deploys all this as the Worker `garcade`.
