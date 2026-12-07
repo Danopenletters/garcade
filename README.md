@@ -6,7 +6,8 @@ The arcade website for Greyson's games: a neon gorilla brand, coins and a G's Pa
 
 - `public/index.html` is the home page: the games list, passes, tees, about, and the sign-in and account boxes.
 - `public/img/` holds the gorilla mascot (`gorilla.webp`, `gorilla-logo.webp`), the game covers and the Jumpy Jumpy characters (rendered from the game's own drawing code).
-- `public/games/<name>/` holds each game that lives inside the arcade (Six Elements, Zombie Snipe, Chalk Guy Cat Dash, Gone Fishing, Bedtime Chalk Guy). Gone Fishing's source lives in the gonefishing repo; copy its `index.html` and `three.module.min.js` here to update it.
+- `public/games/<name>/` holds each game that lives inside the arcade (Stick Fight, Six Elements, Zombie Snipe, Chalk Guy Cat Dash, Gone Fishing, Bedtime Chalk Guy). Gone Fishing's source lives in the gonefishing repo; copy its `index.html` and `three.module.min.js` here to update it.
+- **Stick Fight** (`public/games/stick-fight/`) is Greyson's fighting game: Jack stole the world's colours, and you win them back across ten places and a boss fight in Jack's cave. `game.js` is the engine (moves, combos, weapons, powers, enemies), `levels.js` holds the places and Jack, and `screens.js` the story, map and skin shop. Its Stick Fight coins and skins are saved in the player's browser and can't be bought with money.
 - **Jumpy Jumpy On Tour**, the main game, stays in its own repo (GreysonGame2) and Worker (greysonetestgame) so its worldwide score board keeps working. The arcade opens it inside the page and charges a coin.
 - `worker/index.js` is the back end (accounts, coins, passes, Stripe), described below.
 - `wrangler.jsonc` deploys all this as the Worker `garcade`.

@@ -5,7 +5,7 @@ import BADGES from "../public/badges.json";
 
 const FREE_PER_DAY = 3;
 const FREE_GAMES = ["bedtime-chalk-guy"];          // play without a coin
-const PAID_GAMES = ["six-elements", "zombie-snipe", "cat-dash", "gone-fishing", "jumpy-jumpy"];
+const PAID_GAMES = ["six-elements", "zombie-snipe", "cat-dash", "gone-fishing", "stick-fight", "jumpy-jumpy"];
 const PRODUCTS = {
   coins:      { name: "G's Arcade coin bag (20 coins)", amount: 199, mode: "payment" },
   pass_month: { name: "G's Pass (monthly)",             amount: 399, mode: "subscription", interval: "month" },

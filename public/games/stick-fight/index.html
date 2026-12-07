@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Stick Fight</title>
+<meta name="claude:search" content="Stick Fight is a side-on stick man fighting game. A grey stick man with no mouth fights red and black stick men across ten dangerous places, using punches, kicks, grabs, combos, falling weapons and powers, then battles a giant boss in a cave. Each won level gets its colour back, and coins buy skins in a shop. A beat 'em up brawler for keyboard or touch."><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a kid's own fighting game, loud and proud. IDEA: a grey world whose colours were stolen; you win them back.
+   COLOUR: grey world, red/black enemies, arcade neon (magenta #ff2fa8, cyan #22e4ff, yellow #ffd23f) for the UI.
+   TYPE: Bungee for shouting, Fredoka for everything else. */
+:root{--ink:#120a26;--pink:#ff2fa8;--cyan:#22e4ff;--sun:#ffd23f;--violet:#7b3ff2;--panel:rgba(18,10,38,.92)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#0b0618;color:#fff;font:600 16px/1.35 Fredoka,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:none}
+canvas#c{position:fixed;inset:0;display:block;outline:none}
+.ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.ov.on{display:flex}
+.box{background:var(--panel);border:4px solid #000;border-radius:24px;box-shadow:0 8px 0 #000,0 0 0 3px var(--violet) inset;padding:22px 24px;max-width:min(940px,100%);width:100%;max-height:100%;overflow:auto}
+h1.logo{font:400 clamp(44px,9vw,104px)/.9 Bungee,Impact,sans-serif;text-align:center;color:#fff;text-shadow:0 6px 0 var(--pink),0 12px 0 #000;letter-spacing:.01em}
+h1.logo span{color:var(--cyan);text-shadow:0 6px 0 var(--violet),0 12px 0 #000}
+h2{font:400 clamp(24px,3.6vw,38px)/1 Bungee,Impact,sans-serif;color:var(--sun);text-shadow:0 3px 0 #000;margin-bottom:12px}
+.sub{text-align:center;font-size:clamp(16px,2.2vw,22px);color:#e8e2ff;margin:18px 0 22px}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
+.btn{font:600 19px Fredoka,sans-serif;min-height:52px;padding:0 24px;border-radius:999px;border:3px solid #000;background:#fff;color:var(--ink);box-shadow:0 5px 0 #000;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 #000}
+.btn.hot{background:var(--pink);color:#fff}.btn.acc{background:var(--cyan)}.btn.sun{background:var(--sun)}.btn.ghost{background:#2a1d4d;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#000;border-radius:999px;padding:6px 14px;font-weight:700;color:var(--sun)}
+.coin{width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff3b0 0 18%,#ffd23f 20% 60%,#d99a00 62%);border:2px solid #8a5a00;display:inline-block;flex:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.top h2{margin:0}
+/* map */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.lv{position:relative;border:3px solid #000;border-radius:16px;overflow:hidden;background:#000;cursor:pointer;padding:0;color:#fff;text-align:left;font:inherit;box-shadow:0 4px 0 #000}
+.lv canvas{display:block;width:100%;aspect-ratio:16/9}
+.lv b{display:block;padding:7px 10px 8px;font-size:15px;background:#1d1238}
+.lv small{color:var(--cyan);font-size:12px;display:block}
+.lv.lock{cursor:default;filter:brightness(.45)}
+.lv .st{position:absolute;top:6px;right:6px;background:#000;border-radius:999px;padding:2px 9px;font-size:12px}
+.lv.boss b{background:#5a0f1a}
+/* shop */
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{font:600 16px Fredoka;border:3px solid #000;border-radius:999px;padding:8px 16px;background:#2a1d4d;color:#fff;cursor:pointer}
+.tabs button.on{background:var(--sun);color:var(--ink)}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px}
+.it{border:3px solid #000;border-radius:16px;background:#241845;padding:8px;text-align:center;cursor:pointer;color:#fff;font:inherit}
+.it canvas{width:100%;aspect-ratio:4/5;display:block;background:radial-gradient(circle at 50% 70%,#3a2a66,#1a1032);border-radius:10px}
+.it b{display:block;margin-top:6px;font-size:15px}
+.it span{display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--sun);margin-top:2px}
+.it.eq{border-color:var(--cyan);box-shadow:0 0 0 3px var(--cyan)}
+.it.no{opacity:.55}
+.msg{min-height:1.4em;text-align:center;color:var(--cyan);margin-top:10px}
+/* help */
+.keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:8px 22px;font-size:16px}
+.keys div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed #4a3a7a;padding:5px 0}
+.keys i{font-style:normal;color:var(--sun);text-align:right}
+kbd{font:600 14px Fredoka;background:#fff;color:var(--ink);border-radius:6px;padding:1px 7px;border:2px solid #000;box-shadow:0 2px 0 #000}
+h3{font:400 18px Bungee,Impact;color:var(--cyan);margin:14px 0 6px}
+/* story */
+#story{align-items:flex-end;padding-bottom:5vh}
+#story .box{max-width:820px;text-align:center}
+#story p{font-size:clamp(18px,2.6vw,26px);margin-bottom:16px}
+/* result */
+.big{font:400 clamp(30px,6vw,60px)/1 Bungee,Impact;text-align:center;color:#fff;text-shadow:0 5px 0 var(--pink),0 9px 0 #000;margin-bottom:10px}
+.earn{display:flex;justify-content:center;gap:10px;font-size:22px;margin:12px 0 20px;align-items:center}
+/* in-game buttons */
+#hudbtns{position:fixed;top:10px;right:10px;display:none;gap:8px}
+#hudbtns button{width:46px;height:46px;border-radius:50%;border:3px solid #000;background:rgba(255,255,255,.9);font:700 18px Fredoka;cursor:pointer;box-shadow:0 3px 0 #000}
+#touch{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));pointer-events:none}
+#touch.on{display:flex}
+.pad{display:grid;gap:8px;pointer-events:auto}
+.pad button{width:clamp(54px,9vw,74px);height:clamp(54px,9vw,74px);border-radius:50%;border:3px solid rgba(0,0,0,.7);background:rgba(255,255,255,.22);color:#fff;font:700 clamp(13px,2vw,16px) Fredoka;text-shadow:0 1px 2px #000;touch-action:none}
+.pad button.dn{background:rgba(255,47,168,.65)}
+.dpad{grid-template-columns:repeat(3,auto);grid-template-areas:". j ." "l c r"}
+.acts{grid-template-columns:repeat(4,auto);grid-template-areas:"a b c d" ". g g ." "p k k ."}
+.acts .pw{width:clamp(42px,7vw,54px);height:clamp(42px,7vw,54px);font-size:12px;background:rgba(34,228,255,.25)}
+.acts .mn{width:clamp(62px,10vw,82px);height:clamp(62px,10vw,82px)}
+#rotate{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;background:rgba(11,6,24,.94);font:400 24px/1.3 Bungee,Impact,sans-serif;color:var(--sun);z-index:5}
+@media (orientation:portrait) and (pointer:coarse){body.playing #rotate{display:flex}}
+</style></head><body>
+<canvas id="c" tabindex="0" aria-label="Stick Fight game"></canvas>
+
+<div id="rotate">Turn your phone sideways to fight!</div>
+<div id="hudbtns"><button type="button" id="bpause" aria-label="Pause">II</button></div>
+
+<div id="touch" aria-hidden="true">
+ <div class="pad dpad">
+  <button data-a="jump" style="grid-area:j">Jump</button>
+  <button data-a="left" style="grid-area:l">◀</button>
+  <button data-a="crouch" style="grid-area:c">Duck</button>
+  <button data-a="right" style="grid-area:r">▶</button>
+ </div>
+ <div class="pad acts">
+  <button class="pw" data-a="p1" style="grid-area:a">Fire</button>
+  <button class="pw" data-a="p2" style="grid-area:b">Zap</button>
+  <button class="pw" data-a="p3" style="grid-area:c">Super<br>jump</button>
+  <button class="pw" data-a="p4" style="grid-area:d">Shield</button>
+  <button class="mn" data-a="grab" style="grid-area:g;justify-self:center">Grab</button>
+  <button class="mn" data-a="punch" style="grid-area:p">Punch</button>
+  <button class="mn" data-a="kick" style="grid-area:k;justify-self:center">Kick</button>
+ </div>
+</div>
+
+<div class="ov" id="title"><div class="box" style="background:transparent;border:0;box-shadow:none;text-align:center">
+ <h1 class="logo">STICK <span>FIGHT</span></h1>
+ <p class="sub">Jack stole every colour in the world. Fight his army and win them back.</p>
+ <div class="row" style="margin-bottom:14px"><span class="chip"><i class="coin"></i><span class="coins">0</span> Stick Fight coins</span></div>
+ <div class="row">
+  <button class="btn hot" data-go="play">Play ▶</button>
+  <button class="btn sun" data-go="shop">Skin shop</button>
+  <button class="btn acc" data-go="help">How to play</button>
+  <button class="btn ghost" data-go="story">Story</button>
+  <button class="btn ghost" id="bsound">Sound: on</button>
+ </div>
+</div></div>
+
+<div class="ov" id="story"><div class="box"><p id="stxt"></p><div class="row"><button class="btn ghost" id="sskip">Skip</button><button class="btn hot" id="snext">Next ▶</button></div></div></div>
+
+<div class="ov" id="map"><div class="box">
+ <div class="top"><h2>Pick a place</h2><span class="chip"><i class="coin"></i><span class="coins">0</span></span><div class="row"><button class="btn sun" data-go="shop">Skin shop</button><button class="btn ghost" data-go="title">Back</button></div></div>
+ <div class="map" id="mapl"></div>
+</div></div>
+
+<div class="ov" id="shop"><div class="box">
+ <div class="top"><h2>Skin shop</h2><span class="chip"><i class="coin"></i><span class="coins">0</span></span><button class="btn ghost" data-go="back">Done</button></div>
+ <div class="tabs" id="tabs"><button data-t="color" class="on">Colours</button><button data-t="face">Face gear</button><button data-t="theme">Themes</button></div>
+ <div class="items" id="items"></div>
+ <p class="msg" id="smsg"></p>
+</div></div>
+
+<div class="ov" id="help"><div class="box">
+ <div class="top"><h2>How to play</h2><button class="btn ghost" data-go="back">Got it</button></div>
+ <div class="keys">
+  <div><span>Move</span><i><kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd></i></div>
+  <div><span>Jump</span><i><kbd>↑</kbd> <kbd>W</kbd> or <kbd>Space</kbd></i></div>
+  <div><span>Crouch</span><i><kbd>↓</kbd> or <kbd>S</kbd></i></div>
+  <div><span>Punch</span><i><kbd>J</kbd> or <kbd>Z</kbd></i></div>
+  <div><span>Kick</span><i><kbd>K</kbd> or <kbd>X</kbd></i></div>
+  <div><span>Grab (tap twice to throw)</span><i><kbd>L</kbd> or <kbd>C</kbd></i></div>
+ </div>
+ <h3>Combos (press together)</h3>
+ <div class="keys">
+  <div><span>Punch + Kick</span><i>Roundhouse kick</i></div>
+  <div><span>Punch + Grab</span><i>Face grab and slap</i></div>
+  <div><span>Kick + Grab</span><i>Knee to the head</i></div>
+  <div><span>Crouch + Punch</span><i>Low punch</i></div>
+  <div><span>Crouch + Kick</span><i>Sweep</i></div>
+  <div><span>Jump + Punch</span><i>Ground slam</i></div>
+  <div><span>Jump + Kick</span><i>Kick slam</i></div>
+  <div><span>Jump + Grab</span><i>Flying body slam</i></div>
+ </div>
+ <h3>Powers (use your blue energy)</h3>
+ <div class="keys">
+  <div><span>Fire blast</span><i><kbd>1</kbd> or <kbd>U</kbd></i></div>
+  <div><span>Lightning</span><i><kbd>2</kbd> or <kbd>I</kbd></i></div>
+  <div><span>Super jump</span><i><kbd>3</kbd> or <kbd>O</kbd></i></div>
+  <div><span>Shield</span><i><kbd>4</kbd> or <kbd>P</kbd></i></div>
+ </div>
+ <h3>Weapons</h3>
+ <p style="color:#e8e2ff">Weapons drop from the sky: sword, big hammer, axe, laser gun and bouncy bomb. Walk over one to pick it up, then punch to use it. Knock a weapon out of an enemy's hand and it's yours. Crouch to dodge high attacks. Down on a ledge + Jump drops you through it.</p>
+</div></div>
+
+<div class="ov" id="result"><div class="box" style="max-width:600px;text-align:center">
+ <div class="big" id="rtitle">Colour is back!</div>
+ <p id="rtxt" style="font-size:19px;color:#e8e2ff"></p>
+ <div class="earn" id="rearn"></div>
+ <div class="row" id="rbtns"></div>
+</div></div>
+
+<div class="ov" id="pause"><div class="box" style="max-width:520px;text-align:center">
+ <div class="big">Paused</div>
+ <div class="row"><button class="btn hot" id="presume">Keep fighting</button><button class="btn acc" data-go="help">How to play</button><button class="btn ghost" id="pquit">Leave level</button></div>
+</div></div>
+
+<script src="game.js"></script>
+<script src="levels.js"></script>
+<script src="screens.js"></script>
+</body></html>
