@@ -22,6 +22,7 @@ const RARITY_ODDS = [["common", 55], ["rare", 27], ["epic", 14], ["legendary", 4
 const DUPE_REFUND = { common: 2, rare: 3, epic: 5, legendary: 8 };
 const BY_RARITY = Object.fromEntries(RARITY_ODDS.map(([r]) => [r, BADGES.filter((b) => b.r === r)]));
 const randInt = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
+const ROLES = ["player", "tester", "admin"]; // testers and admins: unlimited plays and free grabs; admins: admin panel
 const SESSION_DAYS = 30;
 const PLAY_HOURS = 6;
 
@@ -54,13 +55,14 @@ export class Accounts extends DurableObject {
       CREATE TABLE IF NOT EXISTS events(id TEXT PRIMARY KEY, at INTEGER);
       CREATE TABLE IF NOT EXISTS fails(email TEXT PRIMARY KEY, n INTEGER, until INTEGER);
       CREATE TABLE IF NOT EXISTS meta(k TEXT PRIMARY KEY, v TEXT);
+      CREATE TABLE IF NOT EXISTS admin_log(at INTEGER, admin TEXT, target TEXT, action TEXT, detail TEXT);
       CREATE TABLE IF NOT EXISTS badges(user_id INTEGER, badge_id INTEGER, n INTEGER DEFAULT 1, first_at INTEGER, PRIMARY KEY(user_id, badge_id));
       CREATE TABLE IF NOT EXISTS orders(id TEXT PRIMARY KEY, user_id INTEGER, items TEXT, subtotal INTEGER, discount INTEGER, shipping INTEGER, total INTEGER,
         status TEXT, email TEXT, name TEXT, address TEXT, session TEXT, created INTEGER, paid INTEGER, sent INTEGER);`);
     this.migrate();
   }
   migrate() {
-    for (const col of ["tickets INTEGER DEFAULT 0", "nick TEXT", "shown INTEGER", "last_tick INTEGER DEFAULT 0", "tick_day TEXT", "tick_today INTEGER DEFAULT 0", "grabs INTEGER DEFAULT 0"]) {
+    for (const col of ["tickets INTEGER DEFAULT 0", "nick TEXT", "shown INTEGER", "last_tick INTEGER DEFAULT 0", "tick_day TEXT", "tick_today INTEGER DEFAULT 0", "grabs INTEGER DEFAULT 0", "role TEXT DEFAULT 'player'", "comp_pass INTEGER DEFAULT 0"]) {
       try { this.sql.exec("ALTER TABLE users ADD COLUMN " + col); } catch (e) { /* already there */ }
     }
   }
@@ -70,14 +72,17 @@ export class Accounts extends DurableObject {
     if (!r) { r = { v: rand() }; this.sql.exec("INSERT INTO meta(k,v) VALUES('secret',?)", r.v); }
     return r.v;
   }
+  owners() { return String(this.env.ADMIN_EMAILS || "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean); }
+  roleOf(u) { return this.owners().includes(u.email) ? "admin" : (ROLES.includes(u.role) ? u.role : "player"); }
   view(u) {
     if (!u) return null;
     if (u.free_day !== ukDay()) { this.sql.exec("UPDATE users SET free_left=?, free_day=? WHERE id=?", FREE_PER_DAY, ukDay(), u.id); u.free_left = FREE_PER_DAY; }
-    const pass = u.sub_status === "active" || u.sub_status === "trialing";
+    const pass = u.sub_status === "active" || u.sub_status === "trialing" || !!u.comp_pass;
+    const role = this.roleOf(u), unlimited = role !== "player";
     const earned = u.tick_day === ukDay() ? u.tick_today || 0 : 0;
     const owned = this.one("SELECT COUNT(*) AS c FROM badges WHERE user_id=?", u.id).c;
     return { email: u.email, coins: u.coins, free: u.free_left, pass, plan: pass ? u.sub_plan : null, canManage: !!u.customer,
-      tickets: u.tickets || 0, nick: u.nick || null, shown: u.shown || null, owned, earnedToday: earned, earnCap: TICKET_DAILY_CAP * (pass ? 2 : 1) };
+      tickets: u.tickets || 0, nick: u.nick || null, shown: u.shown || null, owned, earnedToday: earned, earnCap: TICKET_DAILY_CAP * (pass ? 2 : 1), role, unlimited, admin: role === "admin" };
   }
   async signup(email, pw) {
     if (this.one("SELECT id FROM users WHERE email=?", email)) return { error: "There's already an account with that email. Try signing in." };
@@ -119,7 +124,7 @@ export class Accounts extends DurableObject {
     const u = await this.user(token);
     if (u) {
       const v = this.view(u);
-      if (v.pass) return { ok: true, me: v };
+      if (v.pass || v.unlimited) return { ok: true, me: v };
       if (v.free > 0) this.sql.exec("UPDATE users SET free_left=free_left-1 WHERE id=?", u.id);
       else if (v.coins > 0) this.sql.exec("UPDATE users SET coins=coins-1 WHERE id=?", u.id);
       else return { ok: false, reason: "coins", me: v };
@@ -152,13 +157,14 @@ export class Accounts extends DurableObject {
   async grab(token) {
     const u = await this.user(token);
     if (!u) return { error: "signin" };
-    if ((u.tickets || 0) < GRAB_COST) return { error: "tickets", me: this.view(u) };
+    const cost = this.view(u).unlimited ? 0 : GRAB_COST; // testers and admins grab for free
+    if ((u.tickets || 0) < cost) return { error: "tickets", me: this.view(u) };
     let roll = randInt(100), rarity = "common";
     for (const [r, w] of RARITY_ODDS) { if (roll < w) { rarity = r; break; } roll -= w; }
     const pool = BY_RARITY[rarity], badge = pool[randInt(pool.length)];
     const had = this.one("SELECT n FROM badges WHERE user_id=? AND badge_id=?", u.id, badge.id);
     const refund = had ? DUPE_REFUND[rarity] : 0;
-    this.sql.exec("UPDATE users SET tickets=tickets-?+?, grabs=grabs+1 WHERE id=?", GRAB_COST, refund, u.id);
+    this.sql.exec("UPDATE users SET tickets=tickets-?+?, grabs=grabs+1 WHERE id=?", cost, refund, u.id);
     if (had) this.sql.exec("UPDATE badges SET n=n+1 WHERE user_id=? AND badge_id=?", u.id, badge.id);
     else this.sql.exec("INSERT INTO badges(user_id,badge_id,n,first_at) VALUES(?,?,1,?)", u.id, badge.id, Date.now());
     if (!had && !u.shown) this.sql.exec("UPDATE users SET shown=? WHERE id=?", badge.id, u.id);
@@ -181,8 +187,75 @@ export class Accounts extends DurableObject {
   async playToken(game) { const exp = Date.now() + PLAY_HOURS * 36e5; return `${game}.${exp}.${await hmac(this.secret(), game + "." + exp)}`; }
   async checkPlay(cookie, game, token) {
     if (cookie) { const [g, exp, sig] = cookie.split("."); if (g === game && +exp > Date.now() && same(sig, await hmac(this.secret(), g + "." + exp))) return true; }
-    const u = await this.user(token); return !!(u && this.view(u).pass);
+    const u = await this.user(token); if (!u) return false; const v = this.view(u); return v.pass || v.unlimited;
   }
+
+  // ---- admin panel ----
+  async admin(token, op, a = {}) {
+    const me = await this.user(token);
+    if (!me || this.roleOf(me) !== "admin") return { error: "forbidden" };
+    const owners = this.owners();
+    const log = (target, action, detail = "") => this.sql.exec("INSERT INTO admin_log(at,admin,target,action,detail) VALUES(?,?,?,?,?)", Date.now(), me.email, target, action, String(detail));
+    const row = (u) => ({ id: u.id, email: u.email, nick: u.nick || null, role: this.roleOf(u), owner: owners.includes(u.email),
+      coins: u.coins || 0, tickets: u.tickets || 0, grabs: u.grabs || 0, pass: u.sub_status === "active" || u.sub_status === "trialing" || !!u.comp_pass,
+      paidPass: u.sub_status === "active" || u.sub_status === "trialing", compPass: !!u.comp_pass, created: u.created,
+      badges: this.one("SELECT COUNT(*) AS c FROM badges WHERE user_id=?", u.id).c,
+      lastSeen: (this.one("SELECT MAX(exp) AS e FROM sessions WHERE user_id=?", u.id).e || 0) - SESSION_DAYS * 864e5 });
+    if (op === "list") {
+      const q = "%" + String(a.q || "").toLowerCase().replace(/[%_]/g, "") + "%";
+      const users = this.sql.exec("SELECT * FROM users WHERE lower(email) LIKE ? OR lower(ifnull(nick,'')) LIKE ? ORDER BY created DESC LIMIT 300", q, q).toArray().map(row);
+      const st = (sql) => this.one(sql).c;
+      const stats = { users: st("SELECT COUNT(*) AS c FROM users"), testers: st("SELECT COUNT(*) AS c FROM users WHERE role='tester'"),
+        admins: st("SELECT COUNT(*) AS c FROM users WHERE role='admin'") , passes: st("SELECT COUNT(*) AS c FROM users WHERE sub_status IN ('active','trialing')"),
+        comps: st("SELECT COUNT(*) AS c FROM users WHERE comp_pass=1"), grabs: st("SELECT ifnull(SUM(grabs),0) AS c FROM users") };
+      const logs = this.sql.exec("SELECT * FROM admin_log ORDER BY at DESC LIMIT 40").toArray();
+      return { users, stats, logs, meEmail: me.email };
+    }
+    if (op === "create") {
+      const email = String(a.email || "").trim().toLowerCase(), pw = String(a.password || "");
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Enter a real email address." };
+      if (pw.length < 8) return { error: "Use at least 8 characters for the password." };
+      if (this.one("SELECT id FROM users WHERE email=?", email)) return { error: "There's already an account with that email." };
+      const role = ROLES.includes(a.role) ? a.role : "player";
+      const salt = rand(16), h = await hashPw(pw.slice(0, 200), salt);
+      this.sql.exec("INSERT INTO users(email,pw,salt,free_day,created,role) VALUES(?,?,?,?,?,?)", email, h, salt, ukDay(), Date.now(), role);
+      log(email, "create", role);
+      return { ok: true };
+    }
+    const u = this.one("SELECT * FROM users WHERE id=?", parseInt(a.id, 10) || 0);
+    if (!u) return { error: "That account doesn't exist any more." };
+    const isOwner = owners.includes(u.email), self = u.id === me.id;
+    if (op === "role") {
+      if (!ROLES.includes(a.role)) return { error: "Unknown role." };
+      if (isOwner) return { error: "The shop owner is always an admin." };
+      if (self && a.role !== "admin") return { error: "You can't remove your own admin access." };
+      this.sql.exec("UPDATE users SET role=? WHERE id=?", a.role, u.id); log(u.email, "role", a.role);
+    } else if (op === "give") {
+      const n = Math.max(-100000, Math.min(100000, parseInt(a.n, 10) || 0)), what = a.what === "coins" ? "coins" : "tickets";
+      if (!n) return { error: "Enter a number." };
+      this.sql.exec(`UPDATE users SET ${what}=MAX(0,ifnull(${what},0)+?) WHERE id=?`, n, u.id); log(u.email, "give " + what, n);
+    } else if (op === "comp") {
+      this.sql.exec("UPDATE users SET comp_pass=? WHERE id=?", a.on ? 1 : 0, u.id); log(u.email, "free pass", a.on ? "on" : "off");
+    } else if (op === "signout") {
+      this.sql.exec("DELETE FROM sessions WHERE user_id=?", u.id); log(u.email, "sign out everywhere");
+    } else if (op === "password") {
+      const pw = String(a.password || "");
+      if (pw.length < 8) return { error: "Use at least 8 characters for the password." };
+      const salt = rand(16), h = await hashPw(pw.slice(0, 200), salt);
+      this.sql.exec("UPDATE users SET pw=?, salt=? WHERE id=?", h, salt, u.id);
+      if (!self) this.sql.exec("DELETE FROM sessions WHERE user_id=?", u.id);
+      this.sql.exec("DELETE FROM fails WHERE email=?", u.email); log(u.email, "set password");
+    } else if (op === "nick") {
+      this.sql.exec("UPDATE users SET nick=NULL WHERE id=?", u.id); log(u.email, "clear nickname");
+    } else if (op === "delete") {
+      if (isOwner || self) return { error: "You can't delete this account." };
+      this.sql.exec("DELETE FROM sessions WHERE user_id=?", u.id); this.sql.exec("DELETE FROM badges WHERE user_id=?", u.id);
+      this.sql.exec("DELETE FROM users WHERE id=?", u.id); log(u.email, "delete account");
+      return { ok: true };
+    } else return { error: "Unknown action." };
+    return { ok: true, user: row(this.one("SELECT * FROM users WHERE id=?", u.id)) };
+  }
+  async isAdmin(token) { const u = await this.user(token); return !!(u && this.roleOf(u) === "admin"); }
 
   // tee orders
   newOrder(o) {
@@ -388,11 +461,19 @@ export default {
         return json({ url: sess.url });
       }
 
+      // admin panel (admins only; ADMIN_EMAILS are always admins)
+      if (path.startsWith("/api/admin/")) {
+        const op = path.slice("/api/admin/".length);
+        if (op !== "list" && req.method !== "POST") return json({ error: "Bad request" }, 405);
+        const args = op === "list" ? { q: url.searchParams.get("q") || "" } : body;
+        const r = await db.admin(token, op, args);
+        if (r.error === "forbidden") return json({ error: "Only admins can open this page." }, 403);
+        return json(r, r.error ? 400 : 200);
+      }
+
       // orders page for the shop owner (emails listed in the ADMIN_EMAILS setting)
       if (path === "/api/orders" || path === "/api/orders/sent") {
-        const u = await db.userId(token);
-        const admins = String(env.ADMIN_EMAILS || "").toLowerCase().split(",").map((e) => e.trim()).filter(Boolean);
-        if (!u || !admins.includes(u.email)) return json({ error: "Only the shop owner can see orders." }, 403);
+        if (!(await db.isAdmin(token))) return json({ error: "Only the shop owner can see orders." }, 403);
         if (path === "/api/orders/sent" && req.method === "POST") { await db.markSent(String(body.id || ""), !!body.sent); return json({ ok: true }); }
         return json({ orders: await db.orders() });
       }

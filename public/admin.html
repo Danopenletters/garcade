@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>G's Arcade admin</title>
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE  the arcade's back office: quick, clear, safe to click
+   IDEA   an arcade manager's control desk in the site's neon colours
+   COLOUR night purple ground, panels, cyan for actions, magenta for roles, red only for delete
+   TYPE   Fredoka headings, Inter text
+   LAYOUT header; stat tiles; search and filters; user list; manage drawer; activity log */
+:root{color-scheme:dark;--bg:#120a26;--panel:#1d1338;--panel2:#22163f;--line:#33245c;--ink:#f3efff;--soft:#b9b0e0;--cyan:#22e4ff;--mag:#ff2fa8;--vio:#7b3ff2;--red:#ff4d6d}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15.5px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Inter,sans-serif;font-weight:700;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:0 16px;border-radius:999px;border:0;background:var(--cyan);color:#0e0820;font:600 15px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.mag{background:var(--mag);color:#fff}.btn.red{background:var(--red);color:#fff}
+.btn:disabled{opacity:.5;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+input,select{min-height:42px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px;font-size:16px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<style>
+header{background:linear-gradient(90deg,#3a1670,#1a1036);border-bottom:1px solid var(--line);padding:14px max(4vw,16px);display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center}
+header img{width:40px;height:40px;border-radius:12px}
+header h1{font-size:24px}
+header nav{margin-inline-start:auto;display:flex;gap:16px;font-weight:600}
+header a{color:var(--cyan)}
+main{max-width:1200px;margin:0 auto;padding:22px max(4vw,16px) 60px;display:grid;gap:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;color:var(--soft);font-size:14px}
+.stats b{display:block;font:700 28px Fredoka,sans-serif;color:var(--ink)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar input{flex:1;min-width:200px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font:600 14px Fredoka,sans-serif}
+.chips button[aria-pressed=true]{background:var(--cyan);color:#0e0820;border-color:var(--cyan)}
+.list{display:grid;gap:8px}
+.u{display:grid;grid-template-columns:minmax(0,2.2fr) auto minmax(0,1.6fr) auto;gap:12px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.who b{display:block;overflow-wrap:anywhere}.who span{color:var(--soft);font-size:14px}
+.pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{border-radius:999px;padding:2px 10px;font:600 12.5px Fredoka,sans-serif;white-space:nowrap}
+.pill.player{background:#2e1f55;color:var(--soft)}.pill.tester{background:var(--vio);color:#fff}.pill.admin{background:var(--mag);color:#fff}.pill.pass{background:var(--cyan);color:#0e0820}.pill.owner{background:#ffd23f;color:#3d2b00}
+.nums{display:flex;gap:14px;flex-wrap:wrap;color:var(--soft);font-size:14px}.nums b{color:var(--ink)}
+.empty{text-align:center;color:var(--soft);padding:30px;border:2px dashed var(--line);border-radius:16px}
+.log{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.log ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px;color:var(--soft)}
+.log li b{color:var(--ink);font-weight:600}
+@media(max-width:760px){.u{grid-template-columns:1fr auto}.u .nums{grid-column:1/-1}}
+.drawer{position:fixed;inset:0;z-index:40;background:rgba(8,4,20,.6);display:none}
+.drawer.on{display:block}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:20px;display:grid;gap:16px;align-content:start}
+.panel h2{font-size:24px;overflow-wrap:anywhere}
+.box{background:var(--panel2);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:10px}
+.box h3{font-size:17px}
+.box p{margin:0;color:var(--soft);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>input,.row>select{flex:1;min-width:120px}
+.danger{border-color:#5a1f33}
+.msg{min-height:1.3em;margin:0;font-weight:600;color:var(--cyan)}
+.msg.err{color:var(--red)}
+.gate{max-width:520px;margin:60px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px}
+</style>
+<header><img src="img/gorilla-logo.webp" alt=""><h1>G's Arcade admin</h1><nav><a href="orders.html">Orders</a><a href="/">Back to the arcade</a></nav></header>
+<main id="main">
+<p class="gate" id="gate">Loading…</p>
+<div id="app" hidden>
+<div class="stats" id="stats"></div>
+<div class="bar" style="margin-top:20px"><input type="search" id="q" placeholder="Search by email or nickname" aria-label="Search users"><div class="chips" id="roles"><button type="button" data-r="all" aria-pressed="true">Everyone</button><button type="button" data-r="player" aria-pressed="false">Players</button><button type="button" data-r="tester" aria-pressed="false">Testers</button><button type="button" data-r="admin" aria-pressed="false">Admins</button></div><button class="btn mag" type="button" id="addbtn">Add an account</button></div>
+<div class="list" id="list" style="margin-top:14px"></div>
+<div class="log" style="margin-top:20px"><h3>Recent admin activity</h3><ul id="log"></ul></div>
+</div>
+</main>
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dname"><div class="panel" id="panel"></div></div>
+<div class="drawer" id="adddrawer" role="dialog" aria-modal="true" aria-labelledby="addh"><div class="panel">
+<div class="row" style="justify-content:space-between;align-items:center"><h2 id="addh">Add an account</h2><button class="btn ghost" type="button" data-close>Close</button></div>
+<p style="margin:0;color:var(--soft)">Make a login for a friend. Give them the email and password and they can sign in straight away. They can pick their own nickname once they're in.</p>
+<div class="box"><label for="nemail">Email</label><input type="email" id="nemail" autocomplete="off">
+<label for="npw">Password</label><div class="row"><input type="text" id="npw" autocomplete="off"><button class="btn ghost" type="button" id="gen">Make one up</button></div>
+<label for="nrole">Role</label><select id="nrole"><option value="tester" selected>Tester: unlimited plays and free grabs</option><option value="player">Player: normal account</option><option value="admin">Admin: unlimited, plus this panel</option></select>
+<button class="btn" type="button" id="create">Create account</button><p class="msg" id="addmsg" role="status"></p></div>
+</div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const when=t=>t>0?new Date(t).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}):'never';
+const ago=t=>{if(!t||t<=0)return 'never';const d=(Date.now()-t)/864e5;return d<1?'today':d<2?'yesterday':Math.floor(d)+' days ago'};
+const ROLE={player:'Player',tester:'Tester',admin:'Admin'};
+let USERS=[],R='all',OPEN=null,ME='';
+async function call(op,data){const r=await fetch('/api/admin/'+op,data?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)}:{cache:'no-store'});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
+async function load(){
+ const r=await call('list?q='+encodeURIComponent($('q').value.trim())).catch(()=>null);
+ if(!r){$('gate').textContent='Could not reach the arcade. Try again in a moment.';return}
+ if(r.status===403){$('gate').innerHTML='Only admins can open this page.<br><br><a href="/" style="color:var(--cyan)">Sign in on the arcade</a> with an admin account, then come back.';return}
+ if(r.error){$('gate').textContent=r.error;return}
+ $('gate').hidden=true;$('app').hidden=false;USERS=r.users;ME=r.meEmail;
+ const s=r.stats;$('stats').innerHTML=[['Accounts',s.users],['Testers',s.testers],['Admins',s.admins],['Paying for a pass',s.passes],['Free passes',s.comps],['Egg grabs',s.grabs]].map(([l,n])=>`<div><b>${esc(n)}</b>${l}</div>`).join('');
+ $('log').innerHTML=r.logs.length?r.logs.map(l=>`<li>${esc(new Date(l.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · <b>${esc(l.admin)}</b> ${esc(l.action)}${l.detail?' ('+esc(l.detail)+')':''} for <b>${esc(l.target)}</b></li>`).join(''):'<li>Nothing yet.</li>';
+ draw();if(OPEN)openUser(OPEN,true)}
+function draw(){
+ const list=USERS.filter(u=>R==='all'||u.role===R);
+ $('list').innerHTML=list.length?list.map(u=>`<div class="u"><div class="who"><b>${esc(u.email)}</b><span>${u.nick?esc(u.nick)+' · ':''}joined ${esc(when(u.created))} · seen ${esc(ago(u.lastSeen))}</span></div>
+<div class="pills">${u.owner?'<span class="pill owner">Owner</span>':''}<span class="pill ${esc(u.role)}">${ROLE[u.role]}</span>${u.pass?`<span class="pill pass">${u.compPass?'Free pass':'G\'s Pass'}</span>`:''}</div>
+<div class="nums"><span><b>${esc(u.coins)}</b> coins</span><span><b>${esc(u.tickets)}</b> tickets</span><span><b>${esc(u.badges)}</b>/100 badges</span></div>
+<button class="btn ghost" type="button" data-open="${esc(u.id)}">Manage</button></div>`).join(''):'<p class="empty">No accounts match.</p>'}
+function openUser(id,keep){
+ const u=USERS.find(x=>x.id===id);if(!u){closeD();return}OPEN=id;const self=u.email===ME;
+ $('panel').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 id="dname">${esc(u.email)}</h2><button class="btn ghost" type="button" data-close>Close</button></div>
+<div class="pills">${u.owner?'<span class="pill owner">Owner</span>':''}<span class="pill ${esc(u.role)}">${ROLE[u.role]}</span>${u.pass?`<span class="pill pass">${u.compPass?'Free pass':'G\'s Pass'}</span>`:''}${u.nick?`<span class="pill player">${esc(u.nick)}</span>`:''}</div>
+<p class="msg" id="umsg" role="status"></p>
+<div class="box"><h3>Role</h3><p>Testers and admins get unlimited plays and free Egg Grabber grabs. Admins can also open this page.</p>
+<div class="row"><select id="urole"${u.owner?' disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}</select><button class="btn" type="button" data-act="role"${u.owner?' disabled':''}>Save role</button></div>${u.owner?'<p>The owner is always an admin.</p>':''}</div>
+<div class="box"><h3>Gift tickets or coins</h3><p>Has ${esc(u.tickets)} tickets and ${esc(u.coins)} coins. Use a minus number to take some away.</p>
+<div class="row"><input type="number" id="un" value="50" step="1" aria-label="How many"><select id="uwhat" aria-label="What to give"><option value="tickets">tickets</option><option value="coins">coins</option></select><button class="btn" type="button" data-act="give">Give</button></div></div>
+<div class="box"><h3>Free G's Pass</h3><p>${u.paidPass?'They already pay for a G\'s Pass.':u.compPass?'They have a free pass from an admin.':'Unlimited plays, double tickets and 10% off tees, without paying.'}</p>
+<div class="row"><button class="btn${u.compPass?' ghost':''}" type="button" data-act="comp" data-on="${u.compPass?0:1}">${u.compPass?'Take away free pass':'Give free pass'}</button></div></div>
+<div class="box"><h3>Sign-in</h3><p>Set a new password if they've forgotten theirs. This signs them out everywhere.</p>
+<div class="row"><input type="text" id="upw" placeholder="New password (8+ characters)" autocomplete="off" aria-label="New password"><button class="btn" type="button" data-act="password">Set password</button></div>
+<div class="row"><button class="btn ghost" type="button" data-act="signout">Sign out everywhere</button>${u.nick?'<button class="btn ghost" type="button" data-act="nick">Clear nickname</button>':''}</div></div>
+${u.owner||self?'':`<div class="box danger"><h3>Delete account</h3><p>Removes the account, its badges, tickets and coins for good. Orders already paid stay on the orders page.</p><div class="row"><button class="btn red" type="button" data-act="delete" id="delbtn">Delete account</button></div></div>`}`;
+ $('drawer').classList.add('on');if(!keep)$('panel').querySelector('[data-close]').focus()}
+function closeD(){$('drawer').classList.remove('on');$('adddrawer').classList.remove('on');OPEN=null}
+let delArmed=false;
+async function act(op,b){
+ const id=OPEN,data={id};
+ if(op==='role')data.role=$('urole').value;
+ if(op==='give'){data.n=$('un').value;data.what=$('uwhat').value}
+ if(op==='comp')data.on=b.dataset.on==='1';
+ if(op==='password'){data.password=$('upw').value}
+ if(op==='delete'){if(!delArmed){delArmed=true;b.textContent='Tap again to delete for good';setTimeout(()=>{delArmed=false;if(b.isConnected)b.textContent='Delete account'},4000);return}delArmed=false}
+ b.disabled=true;const r=await call(op,data);b.disabled=false;
+ if(r.error){$('umsg').textContent=r.error;$('umsg').className='msg err';return}
+ if(op==='delete'){closeD()}
+ await load();
+ if(OPEN&&$('umsg')){$('umsg').className='msg';$('umsg').textContent={role:'Role saved.',give:'Done.',comp:'Pass updated.',password:'Password set. They have been signed out.',signout:'Signed out everywhere.',nick:'Nickname cleared.'}[op]||'Done.'}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+ if(t.dataset.open)openUser(+t.dataset.open);
+ if(t.hasAttribute('data-close'))closeD();
+ if(t.dataset.act)act(t.dataset.act,t);
+ if(t.dataset.r){R=t.dataset.r;document.querySelectorAll('#roles button').forEach(x=>x.setAttribute('aria-pressed',x===t));draw()}});
+$('drawer').onclick=e=>{if(e.target.id==='drawer')closeD()};$('adddrawer').onclick=e=>{if(e.target.id==='adddrawer')closeD()};
+addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
+let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(load,250)};
+$('addbtn').onclick=()=>{$('addmsg').textContent='';$('adddrawer').classList.add('on');$('nemail').focus()};
+$('gen').onclick=()=>{const w=['Gorilla','Banana','Shark','Fox','Neon','Turbo','Pixel','Rocket','Ninja','Comet'],a=new Uint32Array(3);crypto.getRandomValues(a);$('npw').value=w[a[0]%10]+w[a[1]%10]+(100+a[2]%900)};
+$('create').onclick=async()=>{$('create').disabled=true;const r=await call('create',{email:$('nemail').value,password:$('npw').value,role:$('nrole').value});$('create').disabled=false;
+ if(r.error){$('addmsg').className='msg err';$('addmsg').textContent=r.error;return}
+ $('addmsg').className='msg';$('addmsg').textContent=`Account made for ${$('nemail').value.trim()}. Password: ${$('npw').value}`;$('nemail').value='';load()};
+load();
+}
+</script>
+</body></html>

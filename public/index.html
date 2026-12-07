@@ -489,7 +489,7 @@ footer a{color:#fff}
 <label for="anick" style="display:grid;gap:6px;font:600 15px Fredoka,sans-serif">Nickname<span class="nickrow"><input type="text" id="anick" maxlength="16" autocomplete="off" placeholder="e.g. GorillaGamer"><button class="btn" type="button" id="anicksave">Save</button></span></label><p class="fine" style="margin-top:-8px">Use a made-up gamer name, not your real name. It shows on your account with your chosen badge.</p>
 <div class="stats"><div><b id="sfree">0</b>free today</div><div><b id="scoins">0</b>coins</div><div><b id="spass">No</b>G's Pass</div></div>
 <div class="cta"><button class="btn acc" type="button" id="abuy">Get more plays</button><button class="btn ghost" type="button" id="aportal" hidden>Manage billing</button></div>
-<div class="cta"><button class="btn ghost" type="button" id="aout">Sign out</button><button class="btn ghost" type="button" id="aclose">Close</button></div>
+<div class="cta"><a class="btn sun" id="aadmin" href="admin.html" hidden>Admin panel</a><button class="btn ghost" type="button" id="aout">Sign out</button><button class="btn ghost" type="button" id="aclose">Close</button></div>
 </div></div>
 
 <style>
@@ -598,7 +598,7 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let API=false,PAY=false,ME=null,GUEST=3,pending=null,okFn=null;
 async function api(path,data){const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
 function wallet(){
- if(API){if(ME){$('wal').textContent=ME.pass?"G's Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.nick||ME.email;if(BADGES.length)drawAcctChip()}
+ if(API){if(ME){$('wal').textContent=ME.unlimited?(ME.admin?'Admin':'Tester')+': unlimited':ME.pass?"G's Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.nick||ME.email;if(BADGES.length)drawAcctChip()}
   else{$('wal').textContent=`${GUEST} free play${GUEST===1?'':'s'} today`;$('acct').textContent='Sign in'}}
  else $('wal').textContent=S.pass?"G's Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
  const t=totals(),n=t.count;$('bagn').textContent=n;
@@ -646,7 +646,7 @@ $('aform').onsubmit=async e=>{e.preventDefault();$('aerr').textContent='';$('ago
  if(r.error){$('aerr').textContent=r.error;return}
  ME=r.me;$('apw').value='';$('auth').classList.remove('on');wallet();
  const p=pending;pending=null;if(p)p()};
-function openAcct(){if(!ME)return openAuth('in');$('aemailtxt').textContent=ME.email+' · '+(ME.tickets||0)+' tickets · '+(ME.owned||0)+'/100 badges';$('anick').value=ME.nick||'';$('sfree').textContent=ME.free;$('scoins').textContent=ME.coins;$('spass').textContent=ME.pass?(ME.plan==='pass_year'?'Yearly':'Monthly'):'No';$('aportal').hidden=!ME.canManage;$('acctbox').classList.add('on')}
+function openAcct(){if(!ME)return openAuth('in');$('aemailtxt').textContent=ME.email+' · '+(ME.tickets||0)+' tickets · '+(ME.owned||0)+'/100 badges';$('anick').value=ME.nick||'';$('aadmin').hidden=!ME.admin;$('sfree').textContent=ME.free;$('scoins').textContent=ME.coins;$('spass').textContent=ME.unlimited?(ME.admin?'Admin':'Tester'):ME.pass?(ME.plan==='pass_year'?'Yearly':ME.plan?'Monthly':'Free'):'No';$('aportal').hidden=!ME.canManage;$('acctbox').classList.add('on')}
 $('acct').onclick=()=>API?openAcct():modal('Accounts are coming','Sign-in works on the live arcade at garcade.openletters.workers.dev.','OK');
 $('aclose').onclick=()=>$('acctbox').classList.remove('on');
 $('anicksave').onclick=async()=>{const r=await api('profile',{nick:$('anick').value});if(r.me){ME=r.me;wallet();$('anicksave').textContent='Saved';setTimeout(()=>$('anicksave').textContent='Save',1500)}else modal('Hmm',r.error||'Try again.','OK')};
@@ -731,7 +731,7 @@ function drawPrize(){
  $('ptix').textContent=tickets();
  const today=API?(ME?ME.earnedToday:0):(S.tday===today_()?S.tearn:0),cap=API?(ME?ME.earnCap:60):60;
  $('ptoday').textContent=API&&!ME?'Sign in to earn tickets':`${today} / ${cap} earned today`;
- $('grab').disabled=GRABBING;
+ $('grab').disabled=GRABBING;$('grab').querySelector('small').textContent=API&&ME&&ME.unlimited?'Free for testers':'10 tickets';
  const n=owned();$('collcount').textContent=`${n} / 100`;$('collbar').style.width=n+'%';
  const shown=API?(ME&&ME.shown):S.shown;
  $('bgrid').innerHTML=BADGES.filter(b=>BF==='all'||(BF==='mine'?MINE[b.id]:b.r===BF)).map(b=>MINE[b.id]?`<button type="button" class="slot has${shown===b.id?' on':''}" data-b="${b.id}" aria-label="${esc(b.name)}">${badgeSVG(b,'g')}${MINE[b.id]>1?`<span class="x">×${MINE[b.id]}</span>`:''}</button>`:`<div class="slot" aria-label="Badge ${b.id}, not collected yet"><span class="q">${String(b.id).padStart(3,'0')}</span></div>`).join('');
@@ -755,7 +755,7 @@ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function grab(){
  if(GRABBING)return;
  if(API&&!ME){pending=()=>grab();return openAuth('up','Make a free account to collect badges')}
- if(tickets()<GRAB_COST){$('grabmsg').textContent=`You need ${GRAB_COST} tickets. Play any game for a few minutes to earn more.`;return}
+ if(!(API&&ME&&ME.unlimited)&&tickets()<GRAB_COST){$('grabmsg').textContent=`You need ${GRAB_COST} tickets. Play any game for a few minutes to earn more.`;return}
  GRABBING=true;drawPrize();$('grabmsg').textContent='';
  let res;
  if(API){res=await api('grab',{}).catch(()=>({error:'Could not reach the arcade.'}));if(res.error){GRABBING=false;drawPrize();$('grabmsg').textContent=res.error;if(res.me){ME=res.me;drawPrize()}return}}

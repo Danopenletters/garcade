@@ -40,6 +40,18 @@ Until both Stripe secrets are set, sign-in and free plays work, and the buy butt
 - **Nickname and shown badge**: set from the account box and the collection. Nicknames are 2–16 letters, numbers, spaces, `-` or `_`, and are only shown to the player themselves for now.
 - Settings live at the top of `worker/index.js` (`TICKET_DAILY_CAP`, `GRAB_COST`, `RARITY_ODDS`, `DUPE_REFUND`).
 
+## Admin panel
+
+`/admin.html` (also linked from the account box for admins) lets admins:
+
+- search every account and see coins, tickets, badges, pass and when they were last seen
+- set a role: **Player**, **Tester** (unlimited plays and free Egg Grabber grabs) or **Admin** (the same, plus this panel and the orders page)
+- gift or take away tickets and coins, and give or remove a free G's Pass
+- set a new password (signs them out everywhere), sign someone out, clear a nickname, or delete an account
+- create accounts directly, for friends who need a login
+
+Emails in the `ADMIN_EMAILS` secret are always admins and can't be demoted or deleted. Every admin action is listed under "Recent admin activity".
+
 ## Tee shop
 
 - **Basket**: pick a tee and a size, then open the basket (top right) to change quantities. It's kept in the visitor's browser.
