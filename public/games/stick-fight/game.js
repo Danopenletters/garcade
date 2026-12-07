@@ -99,22 +99,16 @@ addEventListener('keydown', e => {
   }
   if (onKey) onKey(e);
 });
-// which half was touched: measured against the visible screen, so it still works when a phone shows the game in a frame
-function sideOf(x) {
-  const vv = window.visualViewport, r = cv.getBoundingClientRect();
-  const visL = Math.max(r.left, vv ? vv.offsetLeft : 0), visR = Math.min(r.right, vv ? vv.offsetLeft + vv.width : innerWidth, document.documentElement.clientWidth || innerWidth);
-  return x < (visL + visR) / 2 ? -1 : 1;
+// two invisible touch pads (left half, right half) sit over the game, so a tap's side never depends on screen maths
+function sideOf(x) { const r = cv.getBoundingClientRect(); return x < r.left + r.width / 2 ? -1 : 1; }
+let lastTouch = 0;
+function padDown(side, e) { e.preventDefault(); e.stopPropagation(); ac(); if (e.type === 'touchstart') lastTouch = performance.now(); else if (performance.now() - lastTouch < 600) return; if (G.scene !== 'play' || G.paused) return; const n = e.changedTouches ? e.changedTouches.length : 1; for (let i = 0; i < n; i++) tap(side); G.padFlash = { side, t: .18 }; }
+for (const [id, side] of [['padL', -1], ['padR', 1]]) {
+  const el = document.getElementById(id); if (!el) continue;
+  el.addEventListener('touchstart', e => padDown(side, e), { passive: false });
+  el.addEventListener('pointerdown', e => padDown(side, e));
+  el.addEventListener('contextmenu', e => e.preventDefault());
 }
-const blocked = t => !t || !t.closest || t.closest('button,.ov.on');
-addEventListener('touchstart', e => { // phones: every finger counts, two thumbs at once is fine
-  ac(); if (G.scene !== 'play' || G.paused || blocked(e.target)) return;
-  e.preventDefault(); for (const t of e.changedTouches) tap(sideOf(t.clientX));
-}, { passive: false });
-addEventListener('pointerdown', e => { // mouse and pen (touches are handled above)
-  if (e.pointerType === 'touch') return;
-  ac(); if (G.scene !== 'play' || G.paused || blocked(e.target)) return;
-  e.preventDefault(); tap(sideOf(e.clientX));
-}, { passive: false });
 
 /* ---------- state ---------- */
 const G = { scene: 'title', paused: false, enemies: [], bolts: [], parts: [], fx: [], decals: [], coinFx: [], player: null, cam: 0, zoom: 1, zoomT: 1, shake: 0, hitStop: 0, slow: 1, flashW: 0, flashR: 0, combo: 0, maxCombo: 0, kills: 0, total: 0, spawned: 0, runCoins: 0, shownCoins: 0, misses: 0, hurtN: 0, ended: null, banner: null, level: null, li: 0, mode: 'level', satT: 0, comboPop: 0 };
@@ -621,6 +615,7 @@ function drawHUD(dt) {
   if (full) { g.save(); g.globalAlpha = .5 + .5 * Math.sin(T * 10); txt(G.touch ? 'SUPER READY! TAP IT ↑' : 'SPACE = SUPER!', W / 2, my - 22, 22, '#ffffff', 'center'); g.restore(); }
   else txt('SUPER', W / 2, my - 18, 15, G.superNag > 0 ? '#ff3b6b' : 'rgba(255,255,255,.75)', 'center', 'Fredoka');
   G.superNag = (G.superNag || 0) - dt;
+  if (G.padFlash && G.padFlash.t > 0) { G.padFlash.t -= dt; const k = G.padFlash.t / .18, gr = g.createLinearGradient(G.padFlash.side < 0 ? 0 : W, 0, W / 2, 0); gr.addColorStop(0, `rgba(255,255,255,${.22 * k})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(G.padFlash.side < 0 ? 0 : W / 2, 0, W / 2, H); }
   // banner
   if (G.banner) { const b = G.banner, k = b.t / b.max; g.save(); g.globalAlpha = Math.min(1, k * 5, (1 - k) * 10 + .3); g.translate(W / 2, H * .32); const s = 1 + Math.max(0, k - .85) * 3; g.scale(s, s); txt(b.text, 0, 0, 60, b.col, 'center'); if (b.sub) txt(b.sub, 0, 52, 24, '#ffffff', 'center', 'Fredoka'); g.restore(); }
   // tutorial hint

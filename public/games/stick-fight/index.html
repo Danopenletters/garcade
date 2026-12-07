@@ -141,11 +141,13 @@ body.playing #bsuper.ready:not([hidden]){display:block}
 #rot{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2;display:none;background:rgba(0,0,0,.7);border-radius:999px;padding:8px 16px;font-size:14px;max-width:90vw;text-align:center;pointer-events:none}
 @media (orientation:portrait) and (pointer:coarse){body.playing #rot{display:block}}
 </style>
+<div id="padL" class="pad" aria-hidden="true"></div><div id="padR" class="pad" aria-hidden="true"></div>
+<style>.pad{position:fixed;top:0;bottom:0;width:50%;z-index:1;display:none;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none}#padL{left:0}#padR{right:0}body.playing .pad{display:block}</style>
 <div id="hud"><button type="button" id="bpause" aria-label="Pause">II</button></div>
 <button type="button" id="bsuper" hidden aria-label="Super move">SUPER</button>
 <div id="rot">Tip: turn your phone sideways for a bigger view</div>
 
-<script src="game.js"></script>
-<script src="levels.js"></script>
-<script src="screens.js"></script>
+<script src="game.js?v=4"></script>
+<script src="levels.js?v=4"></script>
+<script src="screens.js?v=4"></script>
 </body></html>
