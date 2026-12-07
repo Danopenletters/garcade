@@ -1,5 +1,7 @@
 # G's Arcade
 
+Live at **https://greyarcade.co.uk**. `www.greyarcade.co.uk` and the old `garcade.openletters.workers.dev` address redirect there (API calls on the old address still work).
+
 The arcade website for Greyson's games: a neon gorilla brand, coins and a G's Pass to play, and a tee shop. Colours come from the gorilla: night purple `#120a26`, magenta `#ff2fa8`, cyan `#22e4ff`, violet `#7b3ff2`, lavender `#8d86b8` (see the NEON THEME block at the end of `public/index.html`).
 
 - `public/index.html` is the home page: the games list, passes, tees, about, and the sign-in and account boxes.
@@ -26,7 +28,7 @@ Until both Stripe secrets are set, sign-in and free plays work, and the buy butt
 1. In Stripe, go to **Developers → API keys** and copy the **secret key**. Start with the test-mode key (`sk_test_...`).
 2. In Cloudflare, open **Workers → garcade → Settings → Variables and secrets** and add a **Secret** called `STRIPE_SECRET_KEY` with that key.
 3. In Stripe, go to **Developers → Webhooks → Add endpoint**:
-   - URL: `https://garcade.openletters.workers.dev/api/stripe-webhook`
+   - URL: `https://greyarcade.co.uk/api/stripe-webhook`
    - Events: `checkout.session.completed`, `customer.subscription.updated`, `customer.subscription.deleted`
 4. Copy that endpoint's **signing secret** (`whsec_...`) and add it in Cloudflare as a Secret called `STRIPE_WEBHOOK_SECRET`.
 5. In Stripe, go to **Settings → Billing → Customer portal** and save it once, so Manage billing works.

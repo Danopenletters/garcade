@@ -23,6 +23,7 @@ const DUPE_REFUND = { common: 2, rare: 3, epic: 5, legendary: 8 };
 const BY_RARITY = Object.fromEntries(RARITY_ODDS.map(([r]) => [r, BADGES.filter((b) => b.r === r)]));
 const randInt = (n) => { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
 const ROLES = ["player", "tester", "admin"]; // testers and admins: unlimited plays and free grabs; admins: admin panel
+const HOME = "greyarcade.co.uk";
 const SESSION_DAYS = 30;
 const PLAY_HOURS = 6;
 
@@ -324,6 +325,10 @@ async function verifyStripe(env, req, raw) {
 export default {
   async fetch(req, env) {
     const url = new URL(req.url), path = url.pathname;
+    // one home address: send www. and the old workers.dev address to greyarcade.co.uk (API calls are left alone)
+    if ((url.hostname === "www." + HOME || url.hostname.endsWith(".workers.dev")) && !path.startsWith("/api/")) {
+      return Response.redirect("https://" + HOME + path + url.search + url.hash, 301);
+    }
     const db = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("main"));
     const c = cookies(req), token = c.gsid;
 
