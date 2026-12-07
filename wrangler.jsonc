@@ -1,6 +1,10 @@
 {
-  // G's Arcade: the arcade website, served as static files by the "garcade" Worker
+  // G's Arcade: website + accounts + payments, deployed as the Worker "garcade"
   "name": "garcade",
+  "main": "worker/index.js",
   "compatibility_date": "2025-09-01",
-  "assets": { "directory": "./public" }
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/api/*", "/games/*"] },
+  "durable_objects": { "bindings": [{ "name": "ACCOUNTS", "class_name": "Accounts" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Accounts"] }]
+  // Secrets (set in Cloudflare, never in this file): STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET
 }

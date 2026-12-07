@@ -14,6 +14,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#fff7ec,#170d08);--ink:light-dark(#1b0f0a,#fff1e2);--soft:light-dark(#6b5446,#c9ad98);--fox:#ff6a1f;--fox2:#e2520c;--blue:#1f9bf0;--pink:#ff3f8e;--card:light-dark(#ffffff,#24150d);--line:light-dark(#ecdac8,#3a2518)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html{scroll-padding-top:76px}
 body{margin:0;background:var(--bg);color:var(--ink);font:600 16.5px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3,.big{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;letter-spacing:.005em;text-wrap:balance;margin:0}
@@ -48,11 +49,13 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 .links a{color:inherit;text-decoration:none;padding:6px 0}.links a:hover{text-decoration:underline 3px}
 .wallet{display:flex;align-items:center;gap:8px;background:#1b0f0a;color:#ffd23f;border-radius:999px;padding:4px 14px 4px 6px;font-weight:900;white-space:nowrap}
 .wallet svg{width:30px;height:30px}
+.acct{min-height:40px;padding:6px 14px;border-radius:999px;border:2px solid #1b0f0a;background:#fff;color:#1b0f0a;font:900 15px Nunito,sans-serif;cursor:pointer;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acct:hover{background:#ffe06e}
 </style>
 <nav class="nav"><div class="wrap">
 <a class="brand" href="#top" aria-label="G's Arcade home"><svg viewBox="0 0 200 200"><use href="#coin"/></svg>G's Arcade</a>
 <div class="links"><a href="#games">Games</a><a href="#passes">Passes</a><a href="#shop">Tees</a><a href="#about">About</a></div>
-<span class="wallet" id="wallet"><svg viewBox="0 0 200 200"><use href="#coin"/></svg><span id="wal">3 coins</span></span>
+<button class="acct" id="acct" type="button">Sign in</button><span class="wallet" id="wallet"><svg viewBox="0 0 200 200"><use href="#coin"/></svg><span id="wal">3 coins</span></span>
 </div></nav>
 
 <style>
@@ -132,11 +135,11 @@ button:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid var(
 <h2>Pick how you play</h2>
 <p style="max-width:40em;margin:10px 0 0;opacity:.85">Pay per game like a real arcade, or get a pass and play as much as you like, including every new game the day it lands.</p>
 <div class="tiers">
-<div class="t"><h3>Free play</h3><div class="price">£0</div><ul><li>3 free coins every day</li><li>Bedtime Chalk Guy is always free</li><li>No account needed</li></ul><button class="btn w" data-buy="free">Start playing</button></div>
-<div class="t star"><h3>G's Pass</h3><div class="price">£3.99 <small>a month</small></div><ul><li>Unlimited plays on every game</li><li>New games first, a week early</li><li>10% off tees</li><li>Or £29 for a whole year</li></ul><button class="btn p" data-buy="pass">Get the G's Pass</button></div>
+<div class="t"><h3>Free play</h3><div class="price">£0</div><ul><li>3 free coins every day</li><li>Bedtime Chalk Guy is always free</li><li>No account needed to start</li></ul><button class="btn w" data-buy="free">Start playing</button></div>
+<div class="t star"><h3>G's Pass</h3><div class="price">£3.99 <small>a month</small></div><ul><li>Unlimited plays on every game</li><li>New games first, a week early</li><li>10% off tees</li><li>Cancel any time</li></ul><div class="cta"><button class="btn p" data-buy="pass_month">£3.99 a month</button><button class="btn w" data-buy="pass_year">£29 a year</button></div></div>
 <div class="t"><h3>Coin bag</h3><div class="price">£1.99 <small>20 coins</small></div><ul><li>1 coin = 1 game</li><li>Coins never run out</li><li>Great for gifts</li></ul><button class="btn" data-buy="coins">Buy 20 coins</button></div>
 </div>
-<p class="note"><b>Preview mode.</b> Payments aren't switched on yet, so these buttons give pretend coins and a pretend pass in this browser only. No money is taken.</p>
+<p class="note" id="paynote"><b>Preview mode.</b> Payments aren't switched on yet, so these buttons give pretend coins and a pretend pass in this browser only. No money is taken.</p>
 </div></section>
 
 <style>
@@ -196,6 +199,35 @@ footer a{color:#ffd23f}
 <div class="player" id="player" role="dialog" aria-label="Game"><div class="pbar"><b id="ptitle">Game</b><button class="btn w" id="pclose" type="button">Back to arcade</button></div><iframe id="frame" title="Game" allow="autoplay; fullscreen"></iframe></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div class="mbox"><h3 id="mt">Out of coins</h3><p id="mp">You've used today's free coins. Grab a coin bag or a G's Pass to keep playing.</p><div class="cta"><button class="btn p" id="mok" type="button">See passes</button><button class="btn w" id="mno" type="button">Close</button></div></div></div>
 
+<style>
+.mbox form{display:grid;gap:12px}
+.mbox label{display:grid;gap:4px;font-weight:900;font-size:15px}
+.mbox input[type=email],.mbox input[type=password]{font:700 16px Nunito,sans-serif;min-height:46px;border:2px solid #1b0f0a;border-radius:10px;padding:0 12px;background:#fff;color:#1b0f0a}
+.mbox .chk{display:flex;gap:10px;align-items:flex-start;font-weight:700}.mbox .chk input{width:22px;height:22px;margin-top:2px;flex:none}
+.tabs{display:flex;gap:8px}.tabs button{flex:1;min-height:42px;border-radius:10px;border:2px solid #1b0f0a;background:transparent;color:inherit;font:900 15px Nunito,sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:#1b0f0a;color:#ffd23f}
+.err{color:#d3202a;font-weight:800;min-height:1.4em;margin:0}
+.fine{font-size:13.5px;color:var(--soft);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.stats div{background:light-dark(#ffe9d6,#3a2518);border-radius:12px;padding:10px 4px}.stats b{display:block;font:400 28px "Lilita One",Impact,sans-serif}
+</style>
+<div class="modal" id="auth" role="dialog" aria-modal="true" aria-labelledby="at"><div class="mbox">
+<h3 id="at">Grown-up account</h3>
+<div class="tabs"><button type="button" id="tin" aria-pressed="true">Sign in</button><button type="button" id="tup" aria-pressed="false">Create account</button></div>
+<form id="aform" novalidate>
+<label for="aemail">Email<input type="email" id="aemail" autocomplete="email" required></label>
+<label for="apw">Password<input type="password" id="apw" autocomplete="current-password" minlength="8" required></label>
+<label class="chk" id="adultrow" hidden><input type="checkbox" id="aadult"> I'm a grown-up (18+) and I'll look after this account for my child.</label>
+<p class="err" id="aerr" role="alert"></p>
+<div class="cta"><button class="btn p" type="submit" id="ago">Sign in</button><button class="btn w" type="button" id="acancel">Cancel</button></div>
+<p class="fine">We only keep your email, a scrambled password and what you've bought. Card details go to Stripe, never to us.</p>
+</form></div></div>
+<div class="modal" id="acctbox" role="dialog" aria-modal="true" aria-labelledby="act"><div class="mbox">
+<h3 id="act">Your account</h3><p id="aemailtxt" style="overflow-wrap:anywhere"></p>
+<div class="stats"><div><b id="sfree">0</b>free today</div><div><b id="scoins">0</b>coins</div><div><b id="spass">No</b>G's Pass</div></div>
+<div class="cta"><button class="btn" type="button" id="abuy">Get more plays</button><button class="btn w" type="button" id="aportal" hidden>Manage billing</button></div>
+<div class="cta"><button class="btn w" type="button" id="aout">Sign out</button><button class="btn w" type="button" id="aclose">Close</button></div>
+</div></div>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -224,35 +256,81 @@ try{const s=JSON.parse(localStorage.getItem('gsarcade')||'null');if(s)S=Object.a
 if(S.day!==today()){S.day=today();if(S.coins<3)S.coins=3}
 const save=()=>{try{localStorage.setItem('gsarcade',JSON.stringify(S))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function wallet(){$('wal').textContent=S.pass?"G's Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
- const n=S.bag.length,sum=S.bag.reduce((a,b)=>a+b.price,0)*(S.pass?.9:1);
- $('bagtxt').textContent=n?`Your bag: ${n} tee${n>1?'s':''}, £${sum.toFixed(2)}${S.pass?' (10% pass discount)':''}`:'Your bag is empty.';save()}
+// ----- server mode (live site) or preview mode (no server) -----
+let API=false,PAY=false,ME=null,GUEST=3,pending=null,okFn=null;
+async function api(path,data){const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
+function wallet(){
+ if(API){if(ME){$('wal').textContent=ME.pass?"G's Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.email}
+  else{$('wal').textContent=`${GUEST} free play${GUEST===1?'':'s'} today`;$('acct').textContent='Sign in'}}
+ else $('wal').textContent=S.pass?"G's Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
+ const pass=API?!!(ME&&ME.pass):S.pass,n=S.bag.length,sum=S.bag.reduce((a,b)=>a+b.price,0)*(pass?.9:1);
+ $('bagtxt').textContent=n?`Your bag: ${n} tee${n>1?'s':''}, £${sum.toFixed(2)}${pass?' (10% pass discount)':''}`:'Your bag is empty.';save()}
 $('glist').innerHTML=GAMES.map((g,i)=>`<article class="g${g.id?'':' soon'}"><div class="thumb"${g.bg?` style="background-image:url('${g.bg}')"`:''}>${g.art?ART[g.art]:''}<span class="tag">${esc(g.tag)}</span></div><div class="body"><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p><div class="row">${g.id?`<span class="cost">${g.cost?'1 coin':'Free'}</span><button class="btn" data-play="${i}" type="button">Play</button>`:`<span class="cost">Pass holders play first</span>`}</div></div></article>`).join('');
 $('tlist').innerHTML=TEES.map((t,i)=>`<article class="tee"><div class="art"><svg viewBox="0 0 300 320" role="img" aria-label="${esc(t.name)} T-shirt"><use href="#tee" color="${t.col}"/>${t.print}</svg></div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p><div class="row"><select id="sz-${t.id}" aria-label="Size for ${esc(t.name)}">${SIZES.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" data-tee="${i}" type="button">Add · <span id="pr-${t.id}">£16</span></button></div></article>`).join('');
 const priceOf=s=>s.startsWith('Kids')?16:20;
 document.addEventListener('change',e=>{const m=e.target.id&&e.target.id.match(/^sz-(.+)$/);if(m)$('pr-'+m[1]).textContent='£'+priceOf(e.target.value)});
-function modal(t,p,ok){$('mt').textContent=t;$('mp').textContent=p;$('mok').textContent=ok?ok:'See passes';$('modal').classList.add('on');$('mok').focus()}
+const toPasses=()=>document.getElementById('passes').scrollIntoView();
+function modal(t,p,ok,fn){$('mt').textContent=t;$('mp').textContent=p;$('mok').textContent=ok||'See passes';okFn=fn||(ok?null:toPasses);$('modal').classList.add('on');$('mok').focus()}
 function close(){$('modal').classList.remove('on')}
-$('mno').onclick=close;$('mok').onclick=()=>{const go=$('mok').textContent==='See passes';close();if(go)document.getElementById('passes').scrollIntoView()};
-function play(i){const g=GAMES[i];
- if(g.cost&&!S.pass){if(S.coins<1){modal('Out of coins',"You've used your coins. Free coins come back tomorrow, or grab a coin bag or a G's Pass to keep playing.");return}S.coins--}
- wallet();$('ptitle').textContent=g.name;$('frame').src='games/'+g.id+'/index.html';$('player').classList.add('on');document.body.style.overflow='hidden';$('pclose').focus()}
-const JJ={name:'Jumpy Jumpy On Tour',cost:1,url:'https://greysonetestgame.openletters.workers.dev/'};
-const DEPLOYED=/workers\.dev$|gsarcade/.test(location.hostname);
-document.addEventListener('click',e=>{const a=e.target.closest('a.jjplay');if(!a||!DEPLOYED)return;e.preventDefault();
- if(!S.pass){if(S.coins<1){modal('Out of coins',"You've used your coins. Free coins come back tomorrow, or grab a coin bag or a G's Pass to keep playing.");return}S.coins--}
- wallet();$('ptitle').textContent=JJ.name;$('frame').src=JJ.url;$('player').classList.add('on');document.body.style.overflow='hidden';$('pclose').focus()});
+$('mno').onclick=close;$('mok').onclick=()=>{const f=okFn;close();if(f)f()};
+// ----- sign in / create account -----
+let mode='in';
+function setMode(m){mode=m;$('tin').setAttribute('aria-pressed',m==='in');$('tup').setAttribute('aria-pressed',m==='up');$('adultrow').hidden=m!=='up';$('ago').textContent=m==='in'?'Sign in':'Create account';$('apw').autocomplete=m==='in'?'current-password':'new-password';$('aerr').textContent=''}
+function openAuth(m,why){setMode(m||'in');$('at').textContent=why||'Grown-up account';$('auth').classList.add('on');$('aemail').focus()}
+$('tin').onclick=()=>setMode('in');$('tup').onclick=()=>setMode('up');
+$('acancel').onclick=()=>{$('auth').classList.remove('on');pending=null};
+$('aform').onsubmit=async e=>{e.preventDefault();$('aerr').textContent='';$('ago').disabled=true;
+ const r=await api(mode==='in'?'signin':'signup',{email:$('aemail').value,password:$('apw').value,adult:$('aadult').checked}).catch(()=>({error:'Could not reach the arcade. Try again.'}));
+ $('ago').disabled=false;
+ if(r.error){$('aerr').textContent=r.error;return}
+ ME=r.me;$('apw').value='';$('auth').classList.remove('on');wallet();
+ const p=pending;pending=null;if(p)p()};
+function openAcct(){if(!ME)return openAuth('in');$('aemailtxt').textContent=ME.email;$('sfree').textContent=ME.free;$('scoins').textContent=ME.coins;$('spass').textContent=ME.pass?(ME.plan==='pass_year'?'Yearly':'Monthly'):'No';$('aportal').hidden=!ME.canManage;$('acctbox').classList.add('on')}
+$('acct').onclick=()=>API?openAcct():modal('Accounts are coming','Sign-in works on the live arcade at garcade.openletters.workers.dev.','OK');
+$('aclose').onclick=()=>$('acctbox').classList.remove('on');
+$('abuy').onclick=()=>{$('acctbox').classList.remove('on');toPasses()};
+$('aout').onclick=async()=>{await api('signout',{});ME=null;$('acctbox').classList.remove('on');wallet()};
+$('aportal').onclick=async()=>{const r=await api('portal',{});if(r.url)location.href=r.url;else modal('Not yet',r.error||'No billing account yet.','OK')};
+// ----- buying -----
+async function buy(kind){
+ if(!API){if(kind==='coins'){S.coins+=20;wallet();modal('20 coins added','Pretend coins for now: payments go live soon. Enjoy!','Nice')}else{S.pass=true;wallet();modal("G's Pass on","Unlimited plays in this browser. It's a preview, so no money was taken.",'Nice')}return}
+ if(!ME){pending=()=>buy(kind);return openAuth('up','Make a grown-up account first')}
+ if(!PAY)return modal('Nearly there',"Payments aren't switched on yet. Check back soon!",'OK');
+ if(ME.pass&&kind!=='coins')return modal("You've got the pass",'Your G\'s Pass is already on. Manage it from your account.','OK');
+ const r=await api('checkout',{kind});
+ if(r.url)location.href=r.url;else modal('Hmm',r.error||'Something went wrong. Try again.','OK')}
+// ----- playing -----
+function openGame(name,src){$('ptitle').textContent=name;$('frame').src=src;$('player').classList.add('on');document.body.style.overflow='hidden';$('pclose').focus()}
+async function spend(id,cost){
+ if(!API){if(cost&&!S.pass){if(S.coins<1){modal('Out of coins',"You've used your coins. Free coins come back tomorrow, or grab a coin bag or a G's Pass to keep playing.");return false}S.coins--}wallet();return true}
+ const r=await api('play',{game:id});
+ if(r.ok){if(r.me)ME=r.me;if(r.guestLeft!=null){GUEST=r.guestLeft;try{localStorage.setItem('gsguest',S.day+':'+GUEST)}catch(e){}}wallet();return true}
+ if(r.reason==='guest'){pending=null;modal("Today's free plays are used up","Make a free grown-up account to get 3 free plays every day, or grab coins or a G's Pass.",'Create account',()=>openAuth('up'));return false}
+ if(r.reason==='coins'){if(r.me)ME=r.me;wallet();modal('Out of plays',"You've used today's free plays and your coins. Free plays come back tomorrow, or grab a coin bag or a G's Pass.");return false}
+ modal('Hmm',r.error||'Something went wrong. Try again.','OK');return false}
+async function play(i){const g=GAMES[i];if(await spend(g.id,g.cost))openGame(g.name,'games/'+g.id+'/')}
+const JJ={id:'jumpy-jumpy',name:'Jumpy Jumpy On Tour',url:'https://greysonetestgame.openletters.workers.dev/'};
+document.addEventListener('click',async e=>{const a=e.target.closest('a.jjplay');if(!a||!API)return;e.preventDefault();if(await spend(JJ.id,1))openGame(JJ.name,JJ.url)});
 $('pclose').onclick=()=>{$('player').classList.remove('on');$('frame').src='about:blank';document.body.style.overflow=''};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.play)play(+b.dataset.play);
  if(b.dataset.tee){const t=TEES[+b.dataset.tee],s=$('sz-'+t.id).value;S.bag.push({id:t.id,size:s,price:priceOf(s)});wallet();$('bagmsg').textContent=`Added ${t.name}, ${s}.`}
  const k=b.dataset.buy;
- if(k==='free'){document.getElementById('games').scrollIntoView()}
- if(k==='coins'){S.coins+=20;wallet();modal('20 coins added','Pretend coins for now: payments go live soon. Enjoy!','Nice')}
- if(k==='pass'){S.pass=true;wallet();modal("G's Pass on","Unlimited plays in this browser. It's a preview, so no money was taken.",'Nice')}});
+ if(k==='free')document.getElementById('games').scrollIntoView();
+ else if(k)buy(k)});
 $('checkout').onclick=()=>{if(!S.bag.length){$('bagmsg').textContent='Add a tee first.';return}modal('Shop opens soon','Tee orders are not live yet. Your bag is saved in this browser for when they are.','OK')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){close();if($('player').classList.contains('on'))$('pclose').click()}});
+addEventListener('keydown',e=>{if(e.key==='Escape'){close();$('auth').classList.remove('on');$('acctbox').classList.remove('on');if($('player').classList.contains('on'))$('pclose').click()}});
 wallet();
+(async()=>{
+ const r=await api('me').catch(()=>null);
+ if(!r||r.status!==200||!('me' in r))return;
+ API=true;PAY=!!r.payments;ME=r.me;
+ try{const g=(localStorage.getItem('gsguest')||'').split(':');if(g[0]===S.day)GUEST=+g[1]}catch(e){}
+ $('paynote').innerHTML=PAY?'<b>Safe checkout.</b> Payments are handled by Stripe. Passes renew until you cancel, which you can do any time from your account.':"<b>Nearly there.</b> Sign-in works, and payments are being switched on. You can still play your free plays every day.";
+ wallet();
+ if(new URLSearchParams(location.search).has('paid')){history.replaceState(null,'',location.pathname+location.hash);modal('Thank you!','Your payment went through. Your plays will show up in a moment.','Play now',()=>document.getElementById('games').scrollIntoView());
+  for(let i=0;i<6;i++){await new Promise(f=>setTimeout(f,2000));const m=await api('me');if(m.me){ME=m.me;wallet()}}}
+})();
 }
 </script>
 </body></html>
