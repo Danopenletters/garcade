@@ -1,4 +1,4 @@
-// G's Arcade Worker: accounts, coins, G's Pass, Stripe payments and game gating.
+// Grey Arcade Worker: accounts, coins, Grey Pass, Stripe payments and game gating.
 // Static files come from ./public (env.ASSETS). Everything under /api/* and /games/* runs through here first.
 import { DurableObject } from "cloudflare:workers";
 import BADGES from "../public/badges.json";
@@ -10,16 +10,16 @@ const PAID_GAMES = ["six-elements", "zombie-snipe", "cat-dash", "gone-fishing", 
 const GAME_NAMES = { "jumpy-jumpy": "Jumpy Jumpy On Tour", "stick-fight": "Stick Fight", "six-elements": "Six Elements", "zombie-snipe": "Zombie Snipe", "cat-dash": "Chalk Guy Cat Dash", "gone-fishing": "Gone Fishing", "bedtime-chalk-guy": "Bedtime Chalk Guy" };
 const ALL_GAMES = Object.keys(GAME_NAMES);
 const PRODUCTS = {
-  coins:      { name: "G's Arcade coin bag (20 coins)", amount: 199, mode: "payment" },
-  pass_month: { name: "G's Pass (monthly)",             amount: 399, mode: "subscription", interval: "month" },
-  pass_year:  { name: "G's Pass (yearly)",              amount: 2900, mode: "subscription", interval: "year" },
+  coins:      { name: "Grey Arcade coin bag (20 coins)", amount: 199, mode: "payment" },
+  pass_month: { name: "Grey Pass (monthly)",             amount: 399, mode: "subscription", interval: "month" },
+  pass_year:  { name: "Grey Pass (yearly)",              amount: 2900, mode: "subscription", interval: "year" },
 };
 // Tee shop: prices are set here, never trusted from the browser
-const TEES = { gorilla: "G's Arcade Gorilla", jumpy: "Jumpy Jumpy On Tour", crew: "The Crew", crest: "Fox Coin", vs: "Cat vs Shark", bear: "Bear Mode", dog: "Player 2", chalk: "Chalk Guy", coons: "Maine Coon Chaos" };
+const TEES = { gorilla: "Grey Arcade Monkey", jumpy: "Jumpy Jumpy On Tour", crew: "The Crew", crest: "Fox Coin", vs: "Cat vs Shark", bear: "Bear Mode", dog: "Player 2", chalk: "Chalk Guy", coons: "Maine Coon Chaos" };
 const SIZES = ["Kids 3–4", "Kids 5–6", "Kids 7–8", "Kids 9–11", "Kids 12–13", "Adult S", "Adult M", "Adult L", "Adult XL"];
 const teePrice = (size) => (size.startsWith("Kids") ? 1600 : 2000);
 const SHIPPING = 395, FREE_SHIP_FROM = 3500, PASS_DISCOUNT = 0.1;
-// Prize Zone: tickets are earned by playing (1 a minute, double with a G's Pass) and spent on the Egg Grabber
+// Prize Zone: tickets are earned by playing (1 a minute, double with a Grey Pass) and spent on the Egg Grabber
 const TICKET_DAILY_CAP = 60, TICK_GAP_MS = 55000, GRAB_COST = 10;
 const RARITY_ODDS = [["common", 55], ["rare", 27], ["epic", 14], ["legendary", 4]];
 const DUPE_REFUND = { common: 2, rare: 3, epic: 5, legendary: 8 };
@@ -348,7 +348,7 @@ export default {
     const db = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("main"));
     const c = cookies(req), token = c.gsid;
 
-    // games: switched-off games only open for testers and admins; paid games need a play ticket (or a G's Pass); pictures are always allowed
+    // games: switched-off games only open for testers and admins; paid games need a play ticket (or a Grey Pass); pictures are always allowed
     if (path.startsWith("/games/")) {
       const game = path.split("/")[2];
       if (ALL_GAMES.includes(game) && !/\.(jpe?g|png|webp|gif|svg)$/i.test(path) && !(await db.gameOpen(game, token))) return Response.redirect(url.origin + "/#games", 302);
@@ -477,7 +477,7 @@ export default {
           params[`line_items[${n}][quantity]`] = String(i.qty);
           params[`line_items[${n}][price_data][currency]`] = "gbp";
           params[`line_items[${n}][price_data][unit_amount]`] = String(unitAfter(i.unit));
-          params[`line_items[${n}][price_data][product_data][name]`] = `${i.name} T-shirt (${i.size})${pass ? ", G's Pass 10% off" : ""}`;
+          params[`line_items[${n}][price_data][product_data][name]`] = `${i.name} T-shirt (${i.size})${pass ? ", Grey Pass 10% off" : ""}`;
         });
         const sess = await stripe(env, "checkout/sessions", params);
         await db.orderSession(orderId, sess.id);

@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>G's Arcade admin</title>
+<title>Grey Arcade admin</title>
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -74,7 +74,7 @@ main{max-width:1200px;margin:0 auto;padding:22px max(4vw,16px) 60px;display:grid
 .sw[aria-checked=true]{background:var(--cyan)}.sw[aria-checked=true]::after{transform:translateX(26px)}
 .gate{max-width:520px;margin:60px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px}
 </style>
-<header><img src="img/gorilla-logo.webp" alt=""><h1>G's Arcade admin</h1><nav><a href="orders.html">Orders</a><a href="/">Back to the arcade</a></nav></header>
+<header><img src="img/mascot-logo.webp" alt=""><h1>Grey Arcade admin</h1><nav><a href="orders.html">Orders</a><a href="/">Back to the arcade</a></nav></header>
 <main id="main">
 <p class="gate" id="gate">Loading…</p>
 <div id="app" hidden>
@@ -118,19 +118,19 @@ function drawGames(gs){
 function draw(){
  const list=USERS.filter(u=>R==='all'||u.role===R);
  $('list').innerHTML=list.length?list.map(u=>`<div class="u"><div class="who"><b>${esc(u.email)}</b><span>${u.nick?esc(u.nick)+' · ':''}joined ${esc(when(u.created))} · seen ${esc(ago(u.lastSeen))}</span></div>
-<div class="pills">${u.owner?'<span class="pill owner">Owner</span>':''}<span class="pill ${esc(u.role)}">${ROLE[u.role]}</span>${u.pass?`<span class="pill pass">${u.compPass?'Free pass':'G\'s Pass'}</span>`:''}</div>
+<div class="pills">${u.owner?'<span class="pill owner">Owner</span>':''}<span class="pill ${esc(u.role)}">${ROLE[u.role]}</span>${u.pass?`<span class="pill pass">${u.compPass?'Free pass':'Grey Pass'}</span>`:''}</div>
 <div class="nums"><span><b>${esc(u.coins)}</b> coins</span><span><b>${esc(u.tickets)}</b> tickets</span><span><b>${esc(u.badges)}</b>/100 badges</span></div>
 <button class="btn ghost" type="button" data-open="${esc(u.id)}">Manage</button></div>`).join(''):'<p class="empty">No accounts match.</p>'}
 function openUser(id,keep){
  const u=USERS.find(x=>x.id===id);if(!u){closeD();return}OPEN=id;const self=u.email===ME;
  $('panel').innerHTML=`<div class="row" style="justify-content:space-between;align-items:center"><h2 id="dname">${esc(u.email)}</h2><button class="btn ghost" type="button" data-close>Close</button></div>
-<div class="pills">${u.owner?'<span class="pill owner">Owner</span>':''}<span class="pill ${esc(u.role)}">${ROLE[u.role]}</span>${u.pass?`<span class="pill pass">${u.compPass?'Free pass':'G\'s Pass'}</span>`:''}${u.nick?`<span class="pill player">${esc(u.nick)}</span>`:''}</div>
+<div class="pills">${u.owner?'<span class="pill owner">Owner</span>':''}<span class="pill ${esc(u.role)}">${ROLE[u.role]}</span>${u.pass?`<span class="pill pass">${u.compPass?'Free pass':'Grey Pass'}</span>`:''}${u.nick?`<span class="pill player">${esc(u.nick)}</span>`:''}</div>
 <p class="msg" id="umsg" role="status"></p>
 <div class="box"><h3>Role</h3><p>Testers and admins get unlimited plays and free Egg Grabber grabs. Admins can also open this page.</p>
 <div class="row"><select id="urole"${u.owner?' disabled':''}>${Object.entries(ROLE).map(([k,v])=>`<option value="${k}"${u.role===k?' selected':''}>${v}</option>`).join('')}</select><button class="btn" type="button" data-act="role"${u.owner?' disabled':''}>Save role</button></div>${u.owner?'<p>The owner is always an admin.</p>':''}</div>
 <div class="box"><h3>Gift tickets or coins</h3><p>Has ${esc(u.tickets)} tickets and ${esc(u.coins)} coins. Use a minus number to take some away.</p>
 <div class="row"><input type="number" id="un" value="50" step="1" aria-label="How many"><select id="uwhat" aria-label="What to give"><option value="tickets">tickets</option><option value="coins">coins</option></select><button class="btn" type="button" data-act="give">Give</button></div></div>
-<div class="box"><h3>Free G's Pass</h3><p>${u.paidPass?'They already pay for a G\'s Pass.':u.compPass?'They have a free pass from an admin.':'Unlimited plays, double tickets and 10% off tees, without paying.'}</p>
+<div class="box"><h3>Free Grey Pass</h3><p>${u.paidPass?'They already pay for a Grey Pass.':u.compPass?'They have a free pass from an admin.':'Unlimited plays, double tickets and 10% off tees, without paying.'}</p>
 <div class="row"><button class="btn${u.compPass?' ghost':''}" type="button" data-act="comp" data-on="${u.compPass?0:1}">${u.compPass?'Take away free pass':'Give free pass'}</button></div></div>
 <div class="box"><h3>Sign-in</h3><p>Set a new password if they've forgotten theirs. This signs them out everywhere.</p>
 <div class="row"><input type="text" id="upw" placeholder="New password (8+ characters)" autocomplete="off" aria-label="New password"><button class="btn" type="button" data-act="password">Set password</button></div>
@@ -168,7 +168,7 @@ $('drawer').onclick=e=>{if(e.target.id==='drawer')closeD()};$('adddrawer').oncli
 addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
 let qt;$('q').oninput=()=>{clearTimeout(qt);qt=setTimeout(load,250)};
 $('addbtn').onclick=()=>{$('addmsg').textContent='';$('adddrawer').classList.add('on');$('nemail').focus()};
-$('gen').onclick=()=>{const w=['Gorilla','Banana','Shark','Fox','Neon','Turbo','Pixel','Rocket','Ninja','Comet'],a=new Uint32Array(3);crypto.getRandomValues(a);$('npw').value=w[a[0]%10]+w[a[1]%10]+(100+a[2]%900)};
+$('gen').onclick=()=>{const w=['Monkey','Banana','Shark','Fox','Neon','Turbo','Pixel','Rocket','Ninja','Comet'],a=new Uint32Array(3);crypto.getRandomValues(a);$('npw').value=w[a[0]%10]+w[a[1]%10]+(100+a[2]%900)};
 $('create').onclick=async()=>{$('create').disabled=true;const r=await call('create',{email:$('nemail').value,password:$('npw').value,role:$('nrole').value});$('create').disabled=false;
  if(r.error){$('addmsg').className='msg err';$('addmsg').textContent=r.error;return}
  $('addmsg').className='msg';$('addmsg').textContent=`Account made for ${$('nemail').value.trim()}. Password: ${$('npw').value}`;$('nemail').value='';load()};

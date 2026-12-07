@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>G's Arcade</title>
+<title>Grey Arcade</title>
 <meta name="description" content="Greyson's games studio. Play Jumpy Jumpy On Tour, Stick Fight, Six Elements, Zombie Snipe and more. Three free plays every day.">
 <meta name="theme-color" content="#120a26">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -71,7 +71,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media(max-width:820px){.nav .wrap{gap:8px 12px;padding-top:8px}.links{order:3;width:100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;margin-inline:-8px}.links::-webkit-scrollbar{display:none}.links a{padding:6px 10px;flex:none}.wallet{display:none}.brand{font-size:21px}.brand img{width:38px;height:38px}.chip{padding:0 12px}}
 </style>
 <nav class="nav"><div class="wrap">
-<a class="brand" href="#top" aria-label="G's Arcade home"><img src="img/gorilla-logo.webp" alt="" width="44" height="44">G's Arcade</a>
+<a class="brand" href="#top" aria-label="Grey Arcade home"><img src="img/mascot-logo.webp" alt="" width="44" height="44">Grey Arcade</a>
 <div class="links"><a href="#games">Games</a><a href="#prizes">Prizes</a><a href="#crew">The crew</a><a href="#passes">Passes</a><a href="#shop">Shop</a><a href="#about">Greyson</a></div>
 <div class="tools">
 <span class="chip wallet" id="wallet"><svg viewBox="0 0 100 100" aria-hidden="true"><use href="#gcoin"/></svg><span id="wal">3 free plays today</span></span>
@@ -103,13 +103,14 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .slash.s1{width:46%;top:18%;left:2%}.slash.s2{width:30%;top:30%;right:0;background:linear-gradient(90deg,transparent,#ff2fa8,transparent)}
 .hero .fl{position:absolute;width:var(--w);aspect-ratio:1;animation:bob 3.6s ease-in-out infinite;animation-delay:var(--d,0s);z-index:1}
 @keyframes bob{50%{translate:0 -12px}}
-.fl.c1{--w:58px;top:10%;left:12%;rotate:-14deg}.fl.c2{--w:40px;top:4%;right:20%;rotate:12deg;--d:.9s}
+.fl.c1{--w:54px;top:-16%;left:30%;rotate:-14deg}.fl.c2{--w:40px;top:-6%;right:8%;rotate:12deg;--d:.9s}
+@media(max-width:900px){.hero .fl{display:none}}
 @media(max-width:900px){.hero .wrap{grid-template-columns:1fr;min-height:0}.hcopy{padding-bottom:8px}.gstage{margin-inline:calc(-1 * max(4vw,16px))}}
 </style>
 <header class="hero" id="top"><div class="wrap">
 <div class="hcopy">
-<span class="by"><img src="img/gorilla-logo.webp" alt="" width="30" height="30">A games studio by Greyson</span>
-<h1>G's <span>Arcade</span></h1>
+<span class="by"><img src="img/mascot-logo.webp" alt="" width="30" height="30">A games studio by Greyson</span>
+<h1>Grey <span>Arcade</span></h1>
 <p class="big">Boss fights, zombie snipers, chalk men, a man with a huge beard and a lot of cats. Every game here started as one of Greyson's ideas.</p>
 <div class="cta"><a class="btn hot" href="#games">Play now</a><a class="btn ghost" href="#featured">See Jumpy Jumpy</a></div>
 <div class="stats3"><div><b>7</b>games</div><div><b>3</b>free plays a day</div><div><b>18</b>Jumpy Jumpy stops</div></div>
@@ -118,7 +119,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 <span class="slash s1" aria-hidden="true"></span><span class="slash s2" aria-hidden="true"></span>
 <svg class="fl c1 sticker" viewBox="0 0 100 100" aria-hidden="true"><use href="#gcoin"/></svg>
 <svg class="fl c2 sticker" viewBox="0 0 100 100" aria-hidden="true"><use href="#gcoin"/></svg>
-<img src="img/gorilla.webp" srcset="img/gorilla-900.webp 900w, img/gorilla.webp 1536w" sizes="(max-width:900px) 100vw, 60vw" width="1536" height="1024" alt="The G's Arcade gorilla: a grinning purple gorilla in a cyan headband and hoodie, gripping a game controller" fetchpriority="high">
+<img src="img/mascot.webp" srcset="img/mascot-900.webp 900w, img/mascot.webp 1536w" sizes="(max-width:900px) 100vw, 60vw" width="1536" height="1024" alt="The Grey Arcade monkey: a grinning purple monkey in a cyan headband and hoodie, holding a glowing pixel axe with a G on it" fetchpriority="high">
 </div>
 </div></header>
 
@@ -184,7 +185,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 @media(max-width:580px){.games{grid-template-columns:1fr}}
 </style>
 <section id="games"><div class="wrap">
-<div class="head"><div><h2>Pick a game</h2><p class="lede">Every game is made by us. Each play uses one of your plays, or nothing at all with a G's Pass.</p></div></div>
+<div class="head"><div><h2>Pick a game</h2><p class="lede">Every game is made by us. Each play uses one of your plays, or nothing at all with a Grey Pass.</p></div></div>
 <div class="games" id="glist"></div>
 </div></section>
 
@@ -338,7 +339,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 </style>
 <section class="vs" aria-labelledby="vsh"><div class="wrap">
 <div class="fighter"><svg class="sticker" viewBox="0 0 200 200" aria-hidden="true"><use href="#cat"/></svg><b>The cats</b><span>Land. Claws. Attitude.</span></div>
-<div class="vmid"><span class="soon">Coming soon</span><div class="vsx" aria-hidden="true">VS</div><h2 id="vsh">Cat vs Shark</h2><p>Greyson's next game: an anime-style showdown between cats and sharks. G's Pass holders get to play it first.</p><a class="btn sun" href="#passes">Get the G's Pass</a></div>
+<div class="vmid"><span class="soon">Coming soon</span><div class="vsx" aria-hidden="true">VS</div><h2 id="vsh">Cat vs Shark</h2><p>Greyson's next game: an anime-style showdown between cats and sharks. Grey Pass holders get to play it first.</p><a class="btn sun" href="#passes">Get the Grey Pass</a></div>
 <div class="fighter"><svg class="sticker" viewBox="0 0 200 200" aria-hidden="true"><use href="#shark"/></svg><b>The sharks</b><span>Sea. Teeth. Big grin.</span></div>
 </div></section>
 
@@ -363,10 +364,10 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 </style>
 <section class="passes" id="passes"><div class="wrap">
 <h2>Play your way</h2>
-<p class="lede">Drop in a coin like a real arcade, or get a G's Pass and play everything as much as you like, including new games a week before everyone else.</p>
+<p class="lede">Drop in a coin like a real arcade, or get a Grey Pass and play everything as much as you like, including new games a week before everyone else.</p>
 <div class="tiers">
 <div class="t"><h3>Free</h3><p class="tl">For everyone</p><div class="price">£0</div><ul><li>3 free plays every day</li><li>Bedtime Chalk Guy is always free</li><li>No account needed to start</li></ul><button class="btn ghost" data-buy="free">Start playing</button></div>
-<div class="t star"><span class="badge">Greyson's pick</span><h3>G's Pass</h3><p class="tl">Unlimited everything</p><div class="price">£3.99 <small>/ month</small></div><ul><li>Unlimited plays on every game</li><li>New games a week early</li><li>Double tickets in the Prize Zone</li><li>10% off everything in the shop</li><li>Cancel any time</li></ul><div class="cta"><button class="btn pink" data-buy="pass_month">£3.99 a month</button><button class="btn light" data-buy="pass_year">£29 a year</button></div></div>
+<div class="t star"><span class="badge">Greyson's pick</span><h3>Grey Pass</h3><p class="tl">Unlimited everything</p><div class="price">£3.99 <small>/ month</small></div><ul><li>Unlimited plays on every game</li><li>New games a week early</li><li>Double tickets in the Prize Zone</li><li>10% off everything in the shop</li><li>Cancel any time</li></ul><div class="cta"><button class="btn pink" data-buy="pass_month">£3.99 a month</button><button class="btn light" data-buy="pass_year">£29 a year</button></div></div>
 <div class="t"><h3>Coin bag</h3><p class="tl">Pay as you play</p><div class="price">£1.99 <small>/ 20 coins</small></div><ul><li>1 coin = 1 game</li><li>Coins never run out</li><li>Great as a gift</li></ul><button class="btn acc" data-buy="coins">Buy 20 coins</button></div>
 </div>
 <p class="note" id="paynote">Preview: payments aren't switched on here, so these buttons give pretend coins and a pretend pass in this browser only. No money is taken.</p>
@@ -410,7 +411,7 @@ select{font:500 15px Inter,sans-serif;min-height:48px;border:2px solid var(--lin
 <section class="about" id="about"><div class="wrap">
 <div class="board"><svg viewBox="-60 -20 540 620" role="img" aria-label="Chalk Guy, drawn by Greyson"><use href="#chalkguy" stroke="#f1d98f" color="#f1d98f"/></svg></div>
 <div><h2>Made by Greyson</h2>
-<p>G's Arcade is a games studio run by a kid and his dad. Greyson dreams up the characters, the bosses and the jokes, and his dad helps build them.</p>
+<p>Grey Arcade is a games studio run by a kid and his dad. Greyson dreams up the characters, the bosses and the jokes, and his dad helps build them.</p>
 <div class="made"><div><b>Chalk Guy</b>Started as one of Greyson's drawings. Now he has two games.</div><div><b>The boss voices</b>In Jumpy Jumpy, every boss shout is Greyson.</div><div><b>Six Elements</b>His own heroes, his own bosses, his own powers.</div><div><b>The crew</b>Fox, cat, dog, bear, shark. His favourite animals.</div></div>
 <a class="btn light" href="#games">Play his games</a></div>
 </div></section>
@@ -421,9 +422,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:16px 30px;align-items:center;justif
 footer a{color:#fff}
 .fcrew{display:flex;gap:6px}.fcrew svg{width:36px;height:36px}
 </style>
-<footer><div class="wrap"><a class="brand" href="#top" style="color:#fff;font-size:20px"><img src="img/gorilla-logo.webp" alt="" width="40" height="40">G's Arcade</a>
+<footer><div class="wrap"><a class="brand" href="#top" style="color:#fff;font-size:20px"><img src="img/mascot-logo.webp" alt="" width="40" height="40">Grey Arcade</a>
 <div class="fcrew" aria-hidden="true"><svg viewBox="0 0 200 200"><use href="#fox"/></svg><svg viewBox="0 0 200 200"><use href="#cat"/></svg><svg viewBox="0 0 200 200"><use href="#dog"/></svg><svg viewBox="0 0 200 200"><use href="#bear"/></svg><svg viewBox="0 0 200 200"><use href="#shark"/></svg></div>
-<span>Games and art © G's Arcade. greyarcade.co.uk</span></div></footer>
+<span>Games and art © Grey Arcade. greyarcade.co.uk</span></div></footer>
 
 <style>
 .player{position:fixed;inset:0;z-index:50;background:#000;display:none;flex-direction:column}
@@ -486,14 +487,14 @@ footer a{color:#fff}
 </form></div></div>
 <div class="modal" id="acctbox" role="dialog" aria-modal="true" aria-labelledby="act"><div class="mbox">
 <h3 id="act">Your account</h3><p id="aemailtxt" style="overflow-wrap:anywhere"></p>
-<label for="anick" style="display:grid;gap:6px;font:600 15px Fredoka,sans-serif">Nickname<span class="nickrow"><input type="text" id="anick" maxlength="16" autocomplete="off" placeholder="e.g. GorillaGamer"><button class="btn" type="button" id="anicksave">Save</button></span></label><p class="fine" style="margin-top:-8px">Use a made-up gamer name, not your real name. It shows on your account with your chosen badge.</p>
-<div class="stats"><div><b id="sfree">0</b>free today</div><div><b id="scoins">0</b>coins</div><div><b id="spass">No</b>G's Pass</div></div>
+<label for="anick" style="display:grid;gap:6px;font:600 15px Fredoka,sans-serif">Nickname<span class="nickrow"><input type="text" id="anick" maxlength="16" autocomplete="off" placeholder="e.g. PixelMonkey"><button class="btn" type="button" id="anicksave">Save</button></span></label><p class="fine" style="margin-top:-8px">Use a made-up gamer name, not your real name. It shows on your account with your chosen badge.</p>
+<div class="stats"><div><b id="sfree">0</b>free today</div><div><b id="scoins">0</b>coins</div><div><b id="spass">No</b>Grey Pass</div></div>
 <div class="cta"><button class="btn acc" type="button" id="abuy">Get more plays</button><button class="btn ghost" type="button" id="aportal" hidden>Manage billing</button></div>
 <div class="cta"><a class="btn sun" id="aadmin" href="admin.html" hidden>Admin panel</a><button class="btn ghost" type="button" id="aout">Sign out</button><button class="btn ghost" type="button" id="aclose">Close</button></div>
 </div></div>
 
 <style>
-/* NEON THEME: colours taken from Greyson's gorilla. Night purple ground, hot magenta, neon cyan, violet, lavender */
+/* NEON THEME: colours taken from Greyson's monkey mascot. Night purple ground, hot magenta, neon cyan, violet, lavender */
 :root{--ink:#f3efff;--soft:#b9b0e0;--bg:#120a26;--card:#1d1338;--line:#33245c;--night:#120a26;--night2:#1a1036;--panel:#22163f;--mag:#ff2fa8;--cyan:#22e4ff;--vio:#7b3ff2;--lav:#8d86b8;--fox:#ff2fa8;--pink:#ff2fa8;--sky:#22e4ff;--violet:#7b3ff2}
 html{color-scheme:dark}
 body{background:var(--night);color:var(--ink)}
@@ -579,7 +580,7 @@ const GAMES=[
 const ART={
 vs:'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="vsg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#ffe2d1"/><stop offset="1" stop-color="#ffd0e3"/></radialGradient></defs><rect width="320" height="180" fill="url(#vsg)"/><use href="#cat" x="34" y="26" width="128" height="128"/><use href="#shark" x="160" y="26" width="128" height="128"/><text x="160" y="104" text-anchor="middle" font-family="Outfit,Inter,sans-serif" font-weight="700" font-size="30" fill="#121212">vs</text></svg>'};
 const TEES=[
-{id:'gorilla',name:'G\'s Arcade Gorilla',col:'#141218',isNew:true,desc:'The arcade gorilla, headband and all.',print:'<image href="img/gorilla-900.webp" x="62" y="84" width="176" height="117"/><text x="150" y="226" text-anchor="middle" font-family="Fredoka,Lilita One,Impact" font-weight="700" font-size="24" fill="#22e4ff">G\'S ARCADE</text>'},
+{id:'gorilla',name:'Grey Arcade Monkey',col:'#141218',isNew:true,desc:'The arcade monkey and his pixel axe.',print:'<image href="img/mascot-900.webp" x="62" y="84" width="176" height="117"/><text x="150" y="226" text-anchor="middle" font-family="Fredoka,Lilita One,Impact" font-weight="700" font-size="24" fill="#22e4ff">GREY ARCADE</text>'},
 {id:'jumpy',name:'Jumpy Jumpy On Tour',col:'#241a3d',isNew:true,desc:'The man and his dog, straight from the game.',print:'<defs><linearGradient id="jjg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#ff9a2e"/></linearGradient></defs><text x="150" y="102" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="25" fill="url(#jjg)">JUMPY</text><text x="150" y="128" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="25" fill="url(#jjg)">JUMPY</text><rect x="116" y="135" width="68" height="16" rx="8" fill="#ff3f8e"/><text x="150" y="147" text-anchor="middle" font-family="Bungee,Impact,sans-serif" font-size="9.5" fill="#fff">ON TOUR</text><image href="img/jumpy-pair.png" x="72" y="158" width="156" height="99"/>'},
 {id:'crew',name:'The Crew',col:'#f2efe8',desc:'Fox, cat, dog, bear and shark. All five.',print:'<use href="#cat" x="82" y="80" width="48" height="48"/><use href="#fox" x="126" y="76" width="48" height="48"/><use href="#dog" x="170" y="80" width="48" height="48"/><use href="#bear" x="102" y="128" width="48" height="48"/><use href="#shark" x="150" y="128" width="48" height="48"/><text x="150" y="208" text-anchor="middle" font-family="Lilita One,Impact" font-size="22" fill="#1b0f0a">THE CREW</text>'},
 {id:'vs',name:'Cat vs Shark',col:'#ffffff',desc:'Anime-style face-off. Pick a side.',print:'<g stroke="#ffd0b0" stroke-width="3">'+Array.from({length:18},(_,i)=>{const a=i*Math.PI/9;return `<line x1="150" y1="150" x2="${150+66*Math.cos(a)}" y2="${150+66*Math.sin(a)}"/>`}).join('')+'</g><use href="#cat" x="84" y="104" width="76" height="76"/><use href="#shark" x="142" y="104" width="76" height="76"/><text x="151" y="152" text-anchor="middle" font-family="Lilita One,Impact" font-size="26" fill="#ff3f8e" stroke="#1b0f0a" stroke-width="2" paint-order="stroke">VS</text><text x="150" y="214" text-anchor="middle" font-family="Lilita One,Impact" font-size="17" fill="#1b0f0a">ROUND ONE. FIGHT!</text>'},
@@ -599,9 +600,9 @@ const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 let API=false,PAY=false,ME=null,GUEST=3,pending=null,okFn=null,OFF=[],GKEY='';
 async function api(path,data){const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
 function wallet(){
- if(API){if(ME){$('wal').textContent=ME.unlimited?(ME.admin?'Admin':'Tester')+': unlimited':ME.pass?"G's Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.nick||ME.email;if(BADGES.length)drawAcctChip()}
+ if(API){if(ME){$('wal').textContent=ME.unlimited?(ME.admin?'Admin':'Tester')+': unlimited':ME.pass?"Grey Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.nick||ME.email;if(BADGES.length)drawAcctChip()}
   else{$('wal').textContent=`${GUEST} free play${GUEST===1?'':'s'} today`;$('acct').textContent='Sign in'}}
- else $('wal').textContent=S.pass?"G's Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
+ else $('wal').textContent=S.pass?"Grey Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
  drawGames();
  const t=totals(),n=t.count;$('bagn').textContent=n;
  $('bagtxt').textContent=n?`Your basket: ${n} tee${n>1?'s':''}, £${(t.goods/100).toFixed(2)}${t.disc?' with your pass discount':''}`:'Your basket is empty.';
@@ -614,7 +615,7 @@ function drawBag(){
  if(!S.bag.length){$('dlist').innerHTML='<p class="dempty">Your basket is empty.<br>Pick a tee and a size to add it.</p>';$('dfoot').innerHTML='<button class="btn" type="button" data-shop="1">Shop tees</button>';return}
  $('dlist').innerHTML=S.bag.map((l,i)=>{const t=TEES.find(x=>x.id===l.id)||{name:l.id,col:'#ccc',print:''};return `<div class="line"><svg viewBox="0 0 300 320" aria-hidden="true"><use href="#tee" color="${t.col}"/>${t.print}</svg><div><b>${esc(t.name)}</b><small>${esc(l.size)} · ${money(priceOf(l.size)*100)}</small><div class="qty"><button type="button" data-q="${i}" data-d="-1" aria-label="One fewer">−</button><span>${l.qty}</span><button type="button" data-q="${i}" data-d="1" aria-label="One more">+</button></div></div><div class="lp">${money(priceOf(l.size)*100*l.qty)}<button type="button" data-rm="${i}">Remove</button></div></div>`}).join('');
  const t=totals();
- $('dfoot').innerHTML=`<div class="sum"><span>Tees</span><span>${money(t.sub)}</span></div>${t.disc?`<div class="sum"><span>G's Pass 10% off</span><span>−${money(t.disc)}</span></div>`:''}<div class="sum"><span>UK delivery${t.ship?'':' (free over £35)'}</span><span>${t.ship?money(t.ship):'Free'}</span></div>${t.ship?`<div class="sum" style="color:var(--soft);font-size:14px"><span>Spend ${money(3500-t.goods)} more for free delivery</span><span></span></div>`:''}<div class="sum tot"><span>Total</span><span>${money(t.total)}</span></div><button class="btn acc" type="button" id="paybag">Checkout</button><p class="fine" style="margin:0">Delivery address and payment on the next page, secured by Stripe. UK only for now.</p>`}
+ $('dfoot').innerHTML=`<div class="sum"><span>Tees</span><span>${money(t.sub)}</span></div>${t.disc?`<div class="sum"><span>Grey Pass 10% off</span><span>−${money(t.disc)}</span></div>`:''}<div class="sum"><span>UK delivery${t.ship?'':' (free over £35)'}</span><span>${t.ship?money(t.ship):'Free'}</span></div>${t.ship?`<div class="sum" style="color:var(--soft);font-size:14px"><span>Spend ${money(3500-t.goods)} more for free delivery</span><span></span></div>`:''}<div class="sum tot"><span>Total</span><span>${money(t.total)}</span></div><button class="btn acc" type="button" id="paybag">Checkout</button><p class="fine" style="margin:0">Delivery address and payment on the next page, secured by Stripe. UK only for now.</p>`}
 function openBag(){drawBag();$('drawer').classList.add('on');$('dclose').focus()}
 function closeBag(){$('drawer').classList.remove('on')}
 async function payBag(){
@@ -662,21 +663,21 @@ $('aout').onclick=async()=>{await api('signout',{});ME=null;$('acctbox').classLi
 $('aportal').onclick=async()=>{const r=await api('portal',{});if(r.url)location.href=r.url;else modal('Not yet',r.error||'No billing account yet.','OK')};
 // ----- buying -----
 async function buy(kind){
- if(!API){if(kind==='coins'){S.coins+=20;wallet();modal('20 coins added','Pretend coins for now: payments go live soon. Enjoy!','Nice')}else{S.pass=true;wallet();modal("G's Pass on","Unlimited plays in this browser. It's a preview, so no money was taken.",'Nice')}return}
+ if(!API){if(kind==='coins'){S.coins+=20;wallet();modal('20 coins added','Pretend coins for now: payments go live soon. Enjoy!','Nice')}else{S.pass=true;wallet();modal("Grey Pass on","Unlimited plays in this browser. It's a preview, so no money was taken.",'Nice')}return}
  if(!ME){pending=()=>buy(kind);return openAuth('up','Make a grown-up account first')}
  if(!PAY)return modal('Nearly there',"Payments aren't switched on yet. Check back soon!",'OK');
- if(ME.pass&&kind!=='coins')return modal("You've got the pass",'Your G\'s Pass is already on. Manage it from your account.','OK');
+ if(ME.pass&&kind!=='coins')return modal("You've got the pass",'Your Grey Pass is already on. Manage it from your account.','OK');
  const r=await api('checkout',{kind});
  if(r.url)location.href=r.url;else modal('Hmm',r.error||'Something went wrong. Try again.','OK')}
 // ----- playing -----
 function openGame(name,src){$('ptitle').textContent=name;$('ptixn').textContent=tickets();$('frame').src=src;$('player').classList.add('on');document.body.style.overflow='hidden';$('pclose').focus()}
 async function spend(id,cost){
- if(!API){if(cost&&!S.pass){if(S.coins<1){modal('Out of coins',"You've used your coins. Free coins come back tomorrow, or grab a coin bag or a G's Pass to keep playing.");return false}S.coins--}wallet();return true}
+ if(!API){if(cost&&!S.pass){if(S.coins<1){modal('Out of coins',"You've used your coins. Free coins come back tomorrow, or grab a coin bag or a Grey Pass to keep playing.");return false}S.coins--}wallet();return true}
  const r=await api('play',{game:id});
  if(r.ok){if(r.me)ME=r.me;if(r.guestLeft!=null){GUEST=r.guestLeft;try{localStorage.setItem('gsguest',S.day+':'+GUEST)}catch(e){}}wallet();return true}
- if(r.reason==='guest'){pending=null;modal("Today's free plays are used up","Make a free grown-up account to get 3 free plays every day, or grab coins or a G's Pass.",'Create account',()=>openAuth('up'));return false}
+ if(r.reason==='guest'){pending=null;modal("Today's free plays are used up","Make a free grown-up account to get 3 free plays every day, or grab coins or a Grey Pass.",'Create account',()=>openAuth('up'));return false}
  if(r.reason==='off'){modal('Taking a break',"This game is switched off for now while it gets some fixes. Check back soon!",'OK');return false}
- if(r.reason==='coins'){if(r.me)ME=r.me;wallet();modal('Out of plays',"You've used today's free plays and your coins. Free plays come back tomorrow, or grab a coin bag or a G's Pass.");return false}
+ if(r.reason==='coins'){if(r.me)ME=r.me;wallet();modal('Out of plays',"You've used today's free plays and your coins. Free plays come back tomorrow, or grab a coin bag or a Grey Pass.");return false}
  modal('Hmm',r.error||'Something went wrong. Try again.','OK');return false}
 async function play(i){const g=GAMES[i];if(await spend(g.id,g.cost)){openGame(g.name,'games/'+g.id+'/');startEarning(g.cost?g.id:null)}}
 const JJ={id:'jumpy-jumpy',name:'Jumpy Jumpy On Tour',url:JURL};
