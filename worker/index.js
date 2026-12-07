@@ -11,7 +11,7 @@ const PRODUCTS = {
   pass_year:  { name: "G's Pass (yearly)",              amount: 2900, mode: "subscription", interval: "year" },
 };
 // Tee shop: prices are set here, never trusted from the browser
-const TEES = { crest: "Fox Coin", vs: "Cat vs Shark", bear: "Bear Mode", dog: "Player 2", chalk: "Chalk Guy", coons: "Maine Coon Chaos" };
+const TEES = { jumpy: "Jumpy Jumpy On Tour", crew: "The Crew", crest: "Fox Coin", vs: "Cat vs Shark", bear: "Bear Mode", dog: "Player 2", chalk: "Chalk Guy", coons: "Maine Coon Chaos" };
 const SIZES = ["Kids 3–4", "Kids 5–6", "Kids 7–8", "Kids 9–11", "Kids 12–13", "Adult S", "Adult M", "Adult L", "Adult XL"];
 const teePrice = (size) => (size.startsWith("Kids") ? 1600 : 2000);
 const SHIPPING = 395, FREE_SHIP_FROM = 3500, PASS_DISCOUNT = 0.1;
