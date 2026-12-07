@@ -1,226 +1,196 @@
 'use strict';
-/* Stick Fight: menus, the story, the map, the skin shop and saving.
-   Stick Fight coins and skins are saved in this browser only. They are not arcade coins and can't be bought. */
-const SAVE_KEY = 'stickfight.v1';
-const S = (() => { const d = { coins: 0, owned: ['c_grey'], eq: { color: 'c_grey', face: '', theme: '' }, beaten: 0, boss: 0, story: 0, sound: 1 }; try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) Object.assign(d, s); } catch (e) { } return d; })();
+/* Stick Fight 2: menus, level map, shop (skins and power-ups), results and saving.
+   Stick Fight coins are saved in this browser only. They are not arcade coins and can't be bought. */
+const SAVE_KEY = 'stickfight.v2';
+const S = (() => {
+  const d = { coins: 0, owned: ['c_grey'], eq: { color: 'c_grey', face: '', theme: '' }, stars: [], best: 0, tut: 0, sound: 1, up: { heart: 0, reach: 0, super: 0, coins: 0 } };
+  try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) { Object.assign(d, s); d.up = Object.assign({ heart: 0, reach: 0, super: 0, coins: 0 }, s.up); } else { const o = JSON.parse(localStorage.getItem('stickfight.v1')); if (o) { d.coins = o.coins || 0; d.owned = o.owned || d.owned; d.eq = o.eq || d.eq; d.sound = o.sound ?? 1; } } } catch (e) { }
+  return d;
+})();
 function save() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) { } }
 AU.on = !!S.sound;
 
 const SHOP = [
   { id: 'c_grey', cat: 'color', name: 'Grey', price: 0, body: '#9b9ba8' },
-  { id: 'c_blue', cat: 'color', name: 'Blue', price: 20, body: '#2f7bff' },
-  { id: 'c_green', cat: 'color', name: 'Green', price: 20, body: '#2ecc71' },
-  { id: 'c_yellow', cat: 'color', name: 'Yellow', price: 20, body: '#ffd23f' },
-  { id: 'c_orange', cat: 'color', name: 'Orange', price: 20, body: '#ff8a1f' },
-  { id: 'c_purple', cat: 'color', name: 'Purple', price: 20, body: '#8e44ff' },
-  { id: 'c_pink', cat: 'color', name: 'Pink', price: 20, body: '#ff5fb8' },
-  { id: 'c_cyan', cat: 'color', name: 'Neon cyan', price: 25, body: '#22e4ff' },
-  { id: 'c_white', cat: 'color', name: 'White', price: 25, body: '#f2f2f2' },
-  { id: 'c_black', cat: 'color', name: 'Black', price: 25, body: '#2b2b33' },
-  { id: 'c_gold', cat: 'color', name: 'Gold', price: 60, body: '#f5c542' },
-  { id: 'c_rainbow', cat: 'color', name: 'Rainbow', price: 0, body: 'rainbow', lock: 'Beat Jack to unlock' },
-  { id: 'f_headband', cat: 'face', name: 'Headband', price: 20, hat: 'headband' },
-  { id: 'f_shades', cat: 'face', name: 'Sunglasses', price: 30, face: 'shades' },
-  { id: 'f_tache', cat: 'face', name: 'Moustache', price: 25, face: 'tache' },
-  { id: 'f_patch', cat: 'face', name: 'Eye patch', price: 25, face: 'patch' },
-  { id: 'f_goggles', cat: 'face', name: 'Goggles', price: 30, face: 'goggles' },
-  { id: 'f_mask', cat: 'face', name: 'Hero mask', price: 35, face: 'mask' },
-  { id: 't_cowboy', cat: 'theme', name: 'Cowboy', price: 80, skin: { body: '#c98a4b', hat: 'cowboy', face: 'bandana' } },
-  { id: 't_clown', cat: 'theme', name: 'Clown', price: 80, skin: { body: '#f2f2f2', limb: '#2f7bff', hat: 'clown', face: 'nose' } },
-  { id: 't_ninja', cat: 'theme', name: 'Ninja', price: 100, skin: { body: '#26262e', hat: 'ninja', face: 'ninjamask' } },
-  { id: 't_party', cat: 'theme', name: 'Pink Party', price: 100, skin: { body: '#ff6fc8', hat: 'tiara', sparkle: 1 } }
+  { id: 'c_blue', cat: 'color', name: 'Blue', price: 60, body: '#2f7bff' },
+  { id: 'c_green', cat: 'color', name: 'Green', price: 60, body: '#2ecc71' },
+  { id: 'c_yellow', cat: 'color', name: 'Yellow', price: 60, body: '#ffd23f' },
+  { id: 'c_orange', cat: 'color', name: 'Orange', price: 60, body: '#ff8a1f' },
+  { id: 'c_purple', cat: 'color', name: 'Purple', price: 60, body: '#8e44ff' },
+  { id: 'c_pink', cat: 'color', name: 'Pink', price: 60, body: '#ff5fb8' },
+  { id: 'c_cyan', cat: 'color', name: 'Neon cyan', price: 90, body: '#22e4ff' },
+  { id: 'c_white', cat: 'color', name: 'White', price: 90, body: '#f2f2f2' },
+  { id: 'c_black', cat: 'color', name: 'Black', price: 90, body: '#2b2b33' },
+  { id: 'c_gold', cat: 'color', name: 'Gold', price: 300, body: '#f5c542' },
+  { id: 'c_rainbow', cat: 'color', name: 'Rainbow', price: 0, body: 'rainbow', lock: 'Beat Jack' },
+  { id: 'f_headband', cat: 'face', name: 'Headband', price: 50, hat: 'headband' },
+  { id: 'f_shades', cat: 'face', name: 'Sunglasses', price: 80, face: 'shades' },
+  { id: 'f_tache', cat: 'face', name: 'Moustache', price: 70, face: 'tache' },
+  { id: 'f_patch', cat: 'face', name: 'Eye patch', price: 70, face: 'patch' },
+  { id: 'f_goggles', cat: 'face', name: 'Goggles', price: 80, face: 'goggles' },
+  { id: 'f_mask', cat: 'face', name: 'Hero mask', price: 100, face: 'mask' },
+  { id: 't_cowboy', cat: 'theme', name: 'Cowboy', price: 250, skin: { body: '#c98a4b', hat: 'cowboy', face: 'bandana' } },
+  { id: 't_clown', cat: 'theme', name: 'Clown', price: 250, skin: { body: '#f2f2f2', limb: '#2f7bff', hat: 'clown', face: 'nose' } },
+  { id: 't_ninja', cat: 'theme', name: 'Ninja', price: 350, skin: { body: '#26262e', hat: 'ninja', face: 'ninjamask' } },
+  { id: 't_party', cat: 'theme', name: 'Pink Party', price: 350, skin: { body: '#ff6fc8', hat: 'tiara' } }
+];
+const UPGRADES = [
+  { id: 'heart', name: 'Extra heart', desc: 'Start every fight with one more heart.', price: [150, 400] },
+  { id: 'reach', name: 'Longer reach', desc: 'Hit baddies from further away.', price: [100, 250, 500] },
+  { id: 'super', name: 'Faster super', desc: 'Your SUPER fills up quicker.', price: [120, 300, 600] },
+  { id: 'coins', name: 'Coin magnet', desc: '+20% coins from every knockout.', price: [200, 450, 800] }
 ];
 const item = id => SHOP.find(s => s.id === id);
-function skinOf(color, face, theme) {
-  const c = item(color) || item('c_grey'), f = item(face), t = item(theme);
-  const sk = { body: c.body };
-  if (t) Object.assign(sk, t.skin);
-  if (f) { if (f.face) sk.face = f.face; if (f.hat && !(t && t.skin.hat)) sk.hat = f.hat; }
-  return sk;
-}
+function skinOf(color, face, theme) { const c = item(color) || item('c_grey'), f = item(face), t = item(theme); const sk = { body: c.body }; if (t) Object.assign(sk, t.skin); if (f) { if (f.face) sk.face = f.face; if (f.hat && !(t && t.skin.hat)) sk.hat = f.hat; } return sk; }
 function playerSkin() { return skinOf(S.eq.color, S.eq.face, S.eq.theme); }
 
 /* ---------- overlays ---------- */
 const $ = id => document.getElementById(id);
-const OVS = ['title', 'story', 'map', 'shop', 'help', 'result', 'pause'];
-let cur = 'title', stack = [];
-function show(id, push) {
-  if (push && cur) stack.push(cur); else if (!push) stack = [];
+const OVS = ['title', 'map', 'shop', 'result', 'pause'];
+let cur = 'title', backTo = 'title';
+function show(id) {
   for (const o of OVS) $(o).classList.toggle('on', o === id);
   cur = id;
-  if (id === 'title' || id === 'map') G.scene = 'title';
-  else if (id === 'story') G.scene = 'story';
-  else if (id === 'result') G.scene = 'result';
+  if (id === 'title' || id === 'map') { G.scene = 'title'; MUS.on = false; }
   document.querySelectorAll('.coins').forEach(e => e.textContent = S.coins);
-  $('hudbtns').style.display = id ? 'none' : 'flex'; document.body.classList.toggle('playing', !id);
-  $('touch').classList.toggle('on', !id && !!G.touch);
-  if (id === 'map') buildMap();
-  if (id === 'shop') buildShop();
-  if (!id) cv.focus();
-  else { const b = $(id).querySelector('.btn.hot, .btn'); if (b && !G.touch) setTimeout(() => b.focus({ preventScroll: true }), 30); }
+  const playing = !id;
+  $('hud').classList.toggle('on', playing);
+  $('bsuper').hidden = !G.touch; document.body.classList.toggle('playing', playing);
+  if (id === 'map') buildMap(); if (id === 'shop') buildShop(); if (id === 'title') buildTitle();
+  if (playing) cv.focus();
 }
-function back() { const p = stack.pop(); show(p || 'title', false); }
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-go]'); if (!b) return; ac(); sfx('click');
-  const go = b.dataset.go;
-  if (go === 'play') { if (!S.story) startStory(INTRO, () => show('map')); else show('map'); }
-  else if (go === 'story') startStory(INTRO, () => show('title'));
-  else if (go === 'back') back();
-  else if (go === 'title' || go === 'map') show(go);
-  else show(go, true);
-});
-$('bsound').onclick = () => { S.sound = S.sound ? 0 : 1; AU.on = !!S.sound; ac(); $('bsound').textContent = 'Sound: ' + (S.sound ? 'on' : 'off'); save(); sfx('click'); };
-$('bsound').textContent = 'Sound: ' + (S.sound ? 'on' : 'off');
-$('bpause').onclick = () => togglePause();
-$('presume').onclick = () => togglePause();
-$('pquit').onclick = () => { S.coins += G.runCoins; G.runCoins = 0; save(); G.level = null; G.paused = false; show('map'); };
-function togglePause() {
-  if (G.scene !== 'play' || G.ending) return;
-  if (!G.paused && cur === null) { G.paused = true; show('pause'); }
-  else if (cur === 'pause') { G.paused = false; show(null); }
+function go(where, from) {
+  sfx('click');
+  if (where === 'play') { if (!S.tut) play(0); else show('map'); }
+  else if (where === 'endless') play(-1);
+  else if (where === 'shop') { backTo = from || 'title'; show('shop'); }
+  else if (where === 'back') { show(backTo); if (backTo === 'result') G.scene = 'result'; }
+  else show(where);
 }
-onPress = a => {
-  if (cur === 'story' && (a === 'ok' || a === 'jump' || a === 'punch')) nextSlide();
-  else if (a === 'pause') { if (cur === null || cur === 'pause') togglePause(); else if (cur === 'help' || cur === 'shop') back(); }
+document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go, cur); });
+function play(i) { startRun(i < 0 ? 'endless' : 'level', Math.max(0, i)); show(null); }
+$('bsound').onclick = () => { S.sound = S.sound ? 0 : 1; AU.on = !!S.sound; ac(); save(); buildTitle(); sfx('click'); };
+$('bpause').onclick = () => pause(true);
+$('presume').onclick = () => pause(false);
+$('pquit').onclick = () => { S.coins += G.runCoins; G.runCoins = 0; save(); G.paused = false; show('map'); };
+$('bsuper').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ac(); superMove(); });
+function pause(on) { if (G.scene !== 'play' || G.ended) return; G.paused = on; MUS.on = !on; show(on ? 'pause' : null); }
+onKey = e => {
+  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.scene === 'play' && !G.ended) { e.preventDefault(); pause(!G.paused); } else if (cur === 'shop') go('back'); }
 };
-addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; if (cur === null) $('touch').classList.add('on'); } }, { passive: true });
+addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; if (cur === null) $('bsuper').hidden = false; } }, { passive: true });
 if (matchMedia('(pointer:coarse)').matches) G.touch = true;
-addEventListener('visibilitychange', () => { if (document.hidden && G.scene === 'play' && cur === null && !G.ending) togglePause(); });
+addEventListener('visibilitychange', () => { if (document.hidden && G.scene === 'play' && !G.paused && !G.ended) pause(true); });
+
+/* ---------- title ---------- */
+function buildTitle() {
+  $('bsound').textContent = S.sound ? 'Sound on' : 'Sound off';
+  $('tbest').textContent = S.best ? 'Best: ' + S.best : 'How many can you beat?';
+  $('tstars').textContent = S.stars.reduce((a, b) => a + (b || 0), 0) + ' / 33 ★';
+}
 
 /* ---------- map ---------- */
-function withCtx(ctx, w, h, sat, fn) { const og = g, os = SAT; g = ctx; SAT = sat; g.save(); g.setTransform(w / W, 0, 0, h / H, 0, 0); try { fn(); } catch (e) { console.warn(e); } g.restore(); g = og; SAT = os; }
+function unlocked(i) { return i === 0 || (S.stars[i - 1] || 0) > 0; }
 function buildMap() {
   const box = $('mapl'); box.innerHTML = '';
   LEVELS.forEach((L, i) => {
-    const done = i < S.beaten, open = i <= S.beaten && (i < 10 || S.beaten >= 10);
-    const b = document.createElement('button'); b.className = 'lv' + (open ? '' : ' lock') + (L.boss ? ' boss' : ''); b.type = 'button';
+    const open = unlocked(i), st = S.stars[i] || 0;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'lv' + (open ? '' : ' lock') + (L.boss ? ' boss' : '');
     const c = document.createElement('canvas'); c.width = 320; c.height = 180; b.appendChild(c);
-    b.insertAdjacentHTML('beforeend', `<span class="st">${done ? '★ Colour back' : open ? 'Fight!' : '🔒'}</span><b>${L.boss ? "Jack's Cave" : (i + 1) + '. ' + L.title}<small>${L.boss ? 'The final battle' : done ? 'Beaten. Play again?' : open ? (i + 1) + (i ? ' enemies' : ' enemy') : 'Beat the last place first'}</small></b>`);
-    withCtx(c.getContext('2d'), 320, 180, done ? 1 : 0, () => L.bg.call(L, {}));
-    if (open) b.onclick = () => { ac(); sfx('click'); startLevel(i); show(null); G.scene = 'play'; };
+    b.insertAdjacentHTML('beforeend', `<span class="num">${L.boss ? '★' : i + 1}</span><b>${L.title}</b><span class="st">${open ? [0, 1, 2].map(k => `<i class="${k < st ? 'on' : ''}">★</i>`).join('') : '🔒'}</span>`);
+    const og = g, os = SAT; g = c.getContext('2d'); SAT = st ? 1 : 0; g.save(); g.scale(320 / W, 180 / H); try { THEMES[L.theme].draw(i * 300); } catch (e) { console.warn(e); } g.restore(); g = og; SAT = os;
+    if (open) b.onclick = () => { sfx('click'); play(i); };
     box.appendChild(b);
   });
 }
 
 /* ---------- shop ---------- */
-let tab = 'color';
-$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b)); buildShop(); sfx('click'); });
-function equipped(it) { return it.cat === 'color' ? S.eq.color === it.id && !S.eq.theme : S.eq[it.cat] === it.id; }
+let tab = 'up';
+$('tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; tab = b.dataset.t; [...$('tabs').children].forEach(x => x.classList.toggle('on', x === b)); $('smsg').textContent = ''; buildShop(); sfx('click'); });
+const owns = it => S.owned.includes(it.id) || (it.price === 0 && !it.lock);
+function wearing(it) { return it.cat === 'color' ? S.eq.color === it.id && !S.eq.theme : S.eq[it.cat] === it.id; }
+function preview(c, sk, s = 1.1) { const og = g, os = SAT; g = c.getContext('2d'); SAT = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.translate(c.width / 2, c.height - 12); g.scale(s, s); try { drawFig({ x: 0, y: 0, dir: 1, scale: 1, pose: pose(STAND), skin: sk, mood: '', blinkT: 2 }, { noShadow: 1 }); } catch (e) { console.warn(e); } g = og; SAT = os; }
 function buildShop() {
   const box = $('items'); box.innerHTML = '';
-  for (const it of SHOP.filter(s => s.cat === tab)) {
-    const owned = S.owned.includes(it.id) || it.price === 0 && !it.lock;
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'it' + (equipped(it) ? ' eq' : '') + (it.lock && !owned ? ' no' : '');
-    const c = document.createElement('canvas'); c.width = 160; c.height = 200; b.appendChild(c);
-    b.insertAdjacentHTML('beforeend', `<b>${it.name}</b><span>${equipped(it) ? 'Wearing' : owned ? 'Owned: tap to wear' : it.lock ? '🔒 ' + it.lock : `<i class="coin"></i>${it.price}`}</span>`);
-    const sk = it.cat === 'color' ? skinOf(it.id, '', '') : it.cat === 'face' ? skinOf('c_grey', it.id, '') : skinOf('c_grey', '', it.id);
-    const f = mkFighter({ skin: sk, x: W / 2, y: H - 30, scale: 1, dir: 1, onGround: false }); f.pose = lp(STAND, STAND, 0); f.blinkT = 3;
-    { const og = g, os = SAT; g = c.getContext('2d'); SAT = 1; g.setTransform(1, 0, 0, 1, 0, 0); g.translate(80, 190); g.scale(1.25, 1.25); f.x = 0; f.y = 0; try { drawFighter(f, true); } catch (e) { console.warn(e); } g = og; SAT = os; }
+  if (tab === 'up') {
+    for (const u of UPGRADES) {
+      const lv = S.up[u.id] || 0, max = u.price.length, price = u.price[lv];
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'it up' + (lv >= max ? ' eq' : '');
+      b.innerHTML = `<div class="upic">${{ heart: '❤️', reach: '👊', super: '⚡', coins: '🧲' }[u.id]}</div><b>${u.name}</b><small>${u.desc}</small><div class="pips">${u.price.map((_, k) => `<i class="${k < lv ? 'on' : ''}"></i>`).join('')}</div><span>${lv >= max ? 'Maxed out!' : `<i class="coin"></i>${price}`}</span>`;
+      b.onclick = () => { if (lv >= max) return; if (S.coins < price) { need(price); return; } S.coins -= price; S.up[u.id] = lv + 1; save(); sfx('heart'); buildShop(); $('smsg').textContent = u.name + ' upgraded!'; };
+      box.appendChild(b);
+    }
+  } else for (const it of SHOP.filter(s => s.cat === tab)) {
+    const own = owns(it), w = wearing(it);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'it' + (w ? ' eq' : '') + (it.lock && !own ? ' no' : '');
+    const c = document.createElement('canvas'); c.width = 150; c.height = 190; b.appendChild(c);
+    b.insertAdjacentHTML('beforeend', `<b>${it.name}</b><span>${w ? 'Wearing' : own ? 'Tap to wear' : it.lock ? '🔒 ' + it.lock : `<i class="coin"></i>${it.price}`}</span>`);
+    preview(c, it.cat === 'color' ? skinOf(it.id, '', '') : it.cat === 'face' ? skinOf('c_grey', it.id, '') : skinOf('c_grey', '', it.id));
     b.onclick = () => buyOrWear(it);
     box.appendChild(b);
   }
   document.querySelectorAll('.coins').forEach(e => e.textContent = S.coins);
+  preview($('pv'), playerSkin(), 1.25);
 }
+function need(price) { $('smsg').textContent = `You need ${price - S.coins} more coins. Go and win some fights!`; sfx('warn'); }
 function buyOrWear(it) {
-  ac(); const msg = $('smsg');
-  const owned = S.owned.includes(it.id) || it.price === 0 && !it.lock;
-  if (!owned) {
-    if (it.lock) { msg.textContent = it.lock + '!'; sfx('buzz'); return; }
-    if (S.coins < it.price) { msg.textContent = `You need ${it.price - S.coins} more coins. Win fights to earn them!`; sfx('buzz'); return; }
-    S.coins -= it.price; S.owned.push(it.id); sfx('coin'); msg.textContent = `You got ${it.name}!`;
-  } else { sfx('click'); msg.textContent = ''; }
-  if (it.cat === 'color') { S.eq.color = it.id; if (S.eq.theme) { S.eq.theme = ''; msg.textContent += ' (Theme taken off so you can see your colour.)'; } }
-  else if (S.eq[it.cat] === it.id && owned) { S.eq[it.cat] = ''; msg.textContent = it.name + ' taken off.'; }
+  const own = owns(it); let msg = '';
+  if (!own) { if (it.lock) { $('smsg').textContent = it.lock + ' to unlock this!'; sfx('warn'); return; } if (S.coins < it.price) return need(it.price); S.coins -= it.price; S.owned.push(it.id); sfx('heart'); msg = 'You got ' + it.name + '!'; }
+  else sfx('click');
+  if (it.cat === 'color') { S.eq.color = it.id; S.eq.theme = ''; }
+  else if (S.eq[it.cat] === it.id && own) S.eq[it.cat] = '';
   else S.eq[it.cat] = it.id;
-  save(); buildShop();
-  if (G.player && G.level) G.player.skin = playerSkin();
+  save(); buildShop(); $('smsg').textContent = msg;
+}
+function nextGoal() {
+  const ups = UPGRADES.filter(u => (S.up[u.id] || 0) < u.price.length).map(u => ({ name: u.name, price: u.price[S.up[u.id] || 0] }));
+  const sk = SHOP.filter(it => !owns(it) && !it.lock).map(it => ({ name: it.name, price: it.price }));
+  const all = ups.concat(sk).sort((a, b) => a.price - b.price); if (!all.length) return '';
+  const can = all.filter(a => a.price <= S.coins);
+  if (can.length) return `You can buy <b>${can[can.length - 1].name}</b> in the shop!`;
+  return `Only <b>${all[0].price - S.coins}</b> more coins for <b>${all[0].name}</b>!`;
 }
 
 /* ---------- results ---------- */
-function finishLevel(win) {
-  const i = G.levelIndex, L = G.level;
-  const reward = win ? 10 + i * 3 : 0, got = G.runCoins + reward;
-  S.coins += got; G.runCoins = 0;
-  if (win) S.beaten = Math.max(S.beaten, i + 1);
-  save();
-  $('rtitle').textContent = win ? 'Colour is back!' : 'Knocked out!';
-  $('rtxt').textContent = win ? `${L.title} is bright again. ${i < 9 ? `${9 - i} more place${9 - i === 1 ? '' : 's'} before Jack's cave.` : "Now find Jack in his cave!"}` : "Jack's army won this time. Have another go!";
-  $('rearn').innerHTML = `<i class="coin"></i> +${got} Stick Fight coins${G.kos ? ` <small style="color:#cfc6f0;font-size:16px">(${G.kos} knockouts${win ? ` + ${reward} for winning` : ''})</small>` : ''}`;
+function finishRun(win) {
+  const i = G.levelIndex, L = G.level, endless = G.mode === 'endless';
+  let stars = 0, bonus = 0; const oldBest = S.best || 0;
+  if (endless) S.best = Math.max(oldBest, G.kills);
+  else if (win) {
+    stars = G.hurtN === 0 ? 3 : G.hurtN <= 2 ? 2 : 1;
+    bonus = L.boss ? 250 : 20 + i * 6 + stars * 10;
+    S.stars[i] = Math.max(S.stars[i] || 0, stars);
+    if (i === 0) S.tut = 1;
+    if (L.boss && !S.owned.includes('c_rainbow')) S.owned.push('c_rainbow');
+  }
+  const got = G.runCoins + bonus; S.coins += got; save();
+  $('rtitle').textContent = endless ? G.kills + ' beaten!' : win ? (L.boss ? 'You beat Jack!' : 'Colour is back!') : 'Knocked out!';
+  $('rstars').innerHTML = endless ? (G.kills > oldBest ? '<span class="newbest">New best!</span>' : `<span class="newbest dim">Best: ${S.best}</span>`) : [0, 1, 2].map(k => `<i class="${k < stars ? 'on' : ''}" style="animation-delay:${.25 + k * .3}s">★</i>`).join('');
+  if (!endless && win) for (let k = 0; k < stars; k++) setTimeout(() => sfx('star', 1 + k * .25), 300 + k * 300);
+  const third = win && !endless ? (G.hurtN === 0 ? ['Perfect', 'no hits taken'] : [G.hurtN, G.hurtN === 1 ? 'hit taken' : 'hits taken']) : [G.misses, 'misses'];
+  $('rstats').innerHTML = `<div><b>${G.kills}</b>knockouts</div><div><b>${G.maxCombo}</b>best combo</div><div><b>${third[0]}</b>${third[1]}</div>`;
+  $('rearn').innerHTML = `<i class="coin"></i> +${got} coins` + (bonus ? ` <small>(${G.runCoins} from knockouts + ${bonus} for winning)</small>` : '');
+  $('rgoal').innerHTML = L.boss && win ? 'The <b>Rainbow</b> colour is now yours in the shop!' : (win && !endless && stars < 3 ? 'Win without getting hit for 3 stars! ' : '') + nextGoal();
   const btns = [];
-  if (win && i < 10) btns.push(`<button class="btn hot" id="rnext">${i === 9 ? "Go to Jack's cave ▶" : 'Next: ' + LEVELS[i + 1].title + ' ▶'}</button>`);
-  if (!win) btns.push('<button class="btn hot" id="ragain">Try again</button>');
-  btns.push('<button class="btn sun" data-go="shop">Skin shop</button><button class="btn ghost" data-go="map">Map</button>');
+  if (endless) btns.push('<button class="btn hot" id="ragain">Go again</button>');
+  else if (win && i < 10) btns.push(`<button class="btn hot" id="rnext">${i === 9 ? 'Fight Jack! ▶' : 'Next level ▶'}</button>`, '<button class="btn ghost" id="ragain">Replay</button>');
+  else btns.push(`<button class="btn hot" id="ragain">${win ? 'Play again' : 'Try again'}</button>`);
+  btns.push('<button class="btn sun" data-go="shop">Shop</button><button class="btn ghost" data-go="map">Levels</button>');
   $('rbtns').innerHTML = btns.join('');
-  if ($('rnext')) $('rnext').onclick = () => { sfx('click'); startLevel(i + 1); show(null); G.scene = 'play'; };
-  if ($('ragain')) $('ragain').onclick = () => { sfx('click'); startLevel(i); show(null); G.scene = 'play'; };
+  if ($('rnext')) $('rnext').onclick = () => { sfx('click'); play(i + 1); };
+  if ($('ragain')) $('ragain').onclick = () => { sfx('click'); play(endless ? -1 : i); };
   show('result'); G.scene = 'result';
 }
-function finishBoss() {
-  S.coins += G.runCoins + 100; G.runCoins = 0; S.boss = 1; S.beaten = Math.max(S.beaten, 11);
-  if (!S.owned.includes('c_rainbow')) S.owned.push('c_rainbow');
-  save();
-  startStory(ENDING, () => {
-    $('rtitle').textContent = 'You saved the colours!';
-    $('rtxt').textContent = 'Jack is beaten and the whole world is bright again. The Rainbow colour is waiting for you in the skin shop.';
-    $('rearn').innerHTML = '<i class="coin"></i> +100 Stick Fight coins for beating Jack';
-    $('rbtns').innerHTML = '<button class="btn sun" data-go="shop">Skin shop</button><button class="btn hot" data-go="map">Play any place</button>';
-    G.level = null; show('result'); G.scene = 'title';
-  });
-}
 
-/* ---------- the story ---------- */
-const RAIN = ['#ff3b3b', '#ff8a1f', '#ffd23f', '#2ecc71', '#2f7bff', '#8e44ff'];
-function world(sat) {
-  const os = SAT; SAT = sat;
-  sky('#5cc3ff', '#bde9ff'); C('#ffd23f', 1080, 120, 60);
-  for (let i = 0; i < 6; i++) { g.strokeStyle = col(RAIN[i]); g.lineWidth = 16; g.beginPath(); g.arc(640, 640, 520 - i * 16, Math.PI, 0); g.stroke(); }
-  PG('#3fae5a', [0, 560, 250, 470, 520, 540, 800, 460, 1100, 540, 1280, 480, 1280, 720, 0, 720]);
-  R('#2e8a3e', 0, 610, W, 110);
-  const r = srand(9); for (let i = 0; i < 40; i++) C(['#ff5fb8', '#ffd23f', '#ffffff', '#ff3b3b'][i % 4], r() * W, 625 + r() * 80, 5);
-  SAT = os;
+/* ---------- loop ---------- */
+let last = performance.now(), bsReady = null;
+function frame(now) {
+  const dt = Math.min(.033, (now - last) / 1000); last = now; T += dt;
+  if (G.scene === 'play' && !G.paused) step(dt);
+  if (G.touch && G.player) { const r = G.scene === 'play' && G.player.superM >= 100 && !G.ended; if (r !== bsReady) { bsReady = r; $('bsuper').classList.toggle('ready', r); } }
+  music();
+  render(dt);
+  requestAnimationFrame(frame);
 }
-function people(colours, y, wave) {
-  colours.forEach((c, i) => { const f = mkFighter({ skin: { body: c }, x: 200 + i * 220, y, dir: i % 2 ? -1 : 1, onGround: true }); f.pose = wave ? lp(P(STAND, { fa: [2.5 + Math.sin(T * 6 + i) * .3, 2.9], ba: [-2.5 - Math.sin(T * 6 + i) * .3, -2.9] }), STAND, 0) : lp(HURT, HURT, 0); f.mood = wave ? '' : 'wide'; f.blinkT = 2; drawFighter(f, true); });
-}
-function bigJack(x, y, s, glow) { const j = mkFighter({ skin: { body: '#c1121f', limb: '#111114', hand: '#111114', line: '#000000', hat: 'crown', cape: 1 }, x, y, scale: s, dir: -1, onGround: true }); j.pose = lp(P(STAND, { fa: [2.4, 2.9], ba: [-2.4, -2.9], lean: -.1 }), STAND, 0); j.mood = 'angry'; j.glow = glow; j.blinkT = 2; drawFighter(j, true); }
-const INTRO = [
-  { text: 'Once, the whole world was bursting with colour.', draw: t => { world(1); people(['#ff3b3b', '#2f7bff', '#ffd23f', '#2ecc71', '#ff5fb8'], 620, 1); } },
-  { text: "Then Jack came. He's a giant stick man with a rainbow crown, and he wanted every colour for himself.", draw: t => { const s = Math.max(0, 1 - t / 3); world(s); people(['#ff3b3b', '#2f7bff', '#ffd23f', '#2ecc71', '#ff5fb8'], 620, 0); bigJack(640, 620, 3, 1); for (let i = 0; i < 18; i++) { const k = (t * .7 + i / 18) % 1, a = i / 18 * 6.283; addPathDot(640 + Math.cos(a) * 600 * (1 - k), 180 + Math.sin(a) * 300 * (1 - k), RAIN[i % 6]); } } },
-  { text: 'He stole them all. Rooftops, forests, castles, even the moon: everything went grey. And he left his red and black army to guard it.', draw: t => { const os = SAT; SAT = 0; LEVELS[0].bg.call(LEVELS[0], {}); SAT = os; [260, 470, 810, 1020].forEach((x, i) => { const f = mkArmy(3, { big: i === 1 }); f.x = x; f.y = 620; f.dir = x < 640 ? 1 : -1; f.onGround = true; f.pose = lp(STAND, STAND, 0); f.mood = 'angry'; drawFighter(f, true); }); } },
-  { text: "Only one stick man was left to stop him. You! Win back the colours in 10 places, then find Jack in his cave.", draw: t => { const os = SAT; SAT = 0; LEVELS[2].bg.call(LEVELS[2], {}); SAT = os; const f = mkFighter({ skin: playerSkin(), x: 640, y: 640, scale: 2.4, onGround: true }); f.pose = lp(STAND, STAND, 0); f.mood = 'angry'; f.blinkT = Math.sin(T * 1.3) > .97 ? -1 : 1; drawFighter(f, true); } }
-];
-const ENDING = [
-  { text: "Every crystal is smashed, and all the colours fly home!", draw: t => { const os = SAT; SAT = Math.min(1, t / 2.5); LEVELS[10].bg.call(LEVELS[10], { crystals: LEVELS[10].crystals.map(c => ({ x: c[0], y: c[1], col: c[2], broken: true })) }); SAT = os; for (let i = 0; i < 70; i++) addPathDot((i * 97 + Math.sin(t * 2 + i) * 30) % W, H - ((t * 260 + i * 53) % (H + 60)), RAIN[i % 6]); } },
-  { text: 'The world is bright again. You saved the colours! The Rainbow colour is yours in the skin shop.', draw: t => { world(1); people(['#ff3b3b', '#2f7bff', '#ffd23f', '#2ecc71', '#ff5fb8'], 620, 1); const f = mkFighter({ skin: { body: 'rainbow' }, x: 640, y: 612, scale: 1.8, onGround: true }); f.pose = lp(P(STAND, { fa: [2.5, 2.8], ba: [-2.5, -2.8] }), STAND, 0); f.blinkT = 2; drawFighter(f, true); } }
-];
-const storyDots = [];
-function addPathDot(x, y, c) { storyDots.push([x, y, c]); }
-let story = null;
-function startStory(slides, done) { story = { slides, i: 0, t: 0, done }; $('stxt').textContent = slides[0].text; show('story'); G.scene = 'story'; }
-function nextSlide() {
-  if (!story) return; sfx('click');
-  story.i++; story.t = 0;
-  if (story.i >= story.slides.length) { const d = story.done; story = null; if (story === null && d) { if (!S.story) { S.story = 1; save(); } d(); } return; }
-  $('stxt').textContent = story.slides[story.i].text;
-}
-$('snext').onclick = () => nextSlide();
-$('sskip').onclick = () => { if (!story) return; story.i = story.slides.length - 1; nextSlide(); };
-
-/* ---------- menu backdrop ---------- */
-const menuHero = mkFighter({ x: 960, y: GROUND, scale: 1.9, dir: -1, onGround: true });
-const menuFoe = mkArmy(2, { arm: false }); Object.assign(menuFoe, { x: 320, y: GROUND, scale: 1.9, dir: 1, onGround: true });
-function drawMenuScene(dt) {
-  if (G.scene === 'story' && story) {
-    story.t += dt; storyDots.length = 0;
-    story.slides[story.i].draw(story.t);
-    for (const [x, y, c] of storyDots) { g.save(); g.shadowColor = c; g.shadowBlur = 14; g.fillStyle = c; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.restore(); }
-    return;
-  }
-  const os = SAT; SAT = .12; LEVELS[0].bg.call(LEVELS[0], {}); SAT = os;
-  menuHero.skin = playerSkin();
-  for (const f of [menuHero, menuFoe]) { const b = Math.sin(T * 3 + f.x) * .05; f.pose = lp(STAND, STAND, 0); f.pose.fa[1] += b; f.pose.ba[1] -= b; f.blinkT -= dt; if (f.blinkT < -.12) f.blinkT = rnd(1.5, 4); f.mood = f === menuFoe ? 'angry' : ''; drawFighter(f); }
-  g.fillStyle = 'rgba(11,6,24,.45)'; g.fillRect(0, 0, W, H);
-}
-
 show('title');
 requestAnimationFrame(frame);
