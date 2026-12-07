@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>G's Arcade</title>
 <meta name="description" content="Greyson's games studio. Play Jumpy Jumpy On Tour, Six Elements, Zombie Snipe and more. Three free plays every day.">
-<meta name="theme-color" content="#140b2e">
+<meta name="theme-color" content="#120a26">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -80,7 +80,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 
 <style>
 .hero{position:relative;background:#140b2e;color:#fff;overflow:hidden;isolation:isolate}
-.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 74% 62%,rgba(255,47,168,.55) 0,rgba(255,47,168,0) 38%),radial-gradient(circle at 88% 28%,rgba(34,228,255,.38) 0,rgba(34,228,255,0) 34%),radial-gradient(circle at 12% 90%,rgba(123,92,255,.45) 0,rgba(123,92,255,0) 40%),#140b2e}
+.hero::before{content:"";position:absolute;inset:0;z-index:-2;background:radial-gradient(circle at 72% 60%,rgba(255,47,168,.32) 0,rgba(255,47,168,0) 40%),radial-gradient(circle at 90% 25%,rgba(34,228,255,.25) 0,rgba(34,228,255,0) 34%),radial-gradient(circle at 10% 90%,rgba(123,63,242,.4) 0,rgba(123,63,242,0) 40%),#120a26}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(circle at 1px 1px,rgba(255,255,255,.14) 1.4px,transparent 1.6px) 0 0/24px 24px;mask:linear-gradient(90deg,#000,transparent 70%)}
 .hero .wrap{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(12px,2vw,28px);align-items:end;min-height:min(84svh,740px)}
 .hcopy{align-self:center;padding-block:clamp(40px,6vw,80px);position:relative;z-index:2}
@@ -95,7 +95,7 @@ button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{ou
 .stats3{display:flex;gap:10px 30px;flex-wrap:wrap;margin-top:34px;font:600 15px Fredoka,sans-serif;color:#b9b0e0}
 .stats3 b{display:block;font-size:34px;line-height:1;color:#fff}
 .gstage{position:relative;align-self:end;margin-inline-end:calc(-1 * max(4vw,16px))}
-.gstage img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 40px rgba(255,47,168,.35));transform-origin:50% 100%;animation:breathe 5s ease-in-out infinite}
+.gstage img{display:block;width:100%;height:auto;transform-origin:50% 100%;animation:breathe 5s ease-in-out infinite}
 @keyframes breathe{50%{transform:scale(1.012) translateY(-4px)}}
 .slash{position:absolute;height:6px;border-radius:6px;background:linear-gradient(90deg,transparent,#22e4ff,transparent);transform:rotate(-18deg);opacity:.85}
 .slash.s1{width:46%;top:18%;left:2%}.slash.s2{width:30%;top:30%;right:0;background:linear-gradient(90deg,transparent,#ff2fa8,transparent)}
@@ -374,18 +374,89 @@ footer a{color:#fff}
 <div class="cta"><button class="btn ghost" type="button" id="aout">Sign out</button><button class="btn ghost" type="button" id="aclose">Close</button></div>
 </div></div>
 
+<style>
+/* NEON THEME: colours taken from Greyson's gorilla. Night purple ground, hot magenta, neon cyan, violet, lavender */
+:root{--ink:#f3efff;--soft:#b9b0e0;--bg:#120a26;--card:#1d1338;--line:#33245c;--night:#120a26;--night2:#1a1036;--panel:#22163f;--mag:#ff2fa8;--cyan:#22e4ff;--vio:#7b3ff2;--lav:#8d86b8;--fox:#ff2fa8;--pink:#ff2fa8;--sky:#22e4ff;--violet:#7b3ff2}
+html{color-scheme:dark}
+body{background:var(--night);color:var(--ink)}
+.lede{color:var(--soft)}
+.btn{background:var(--cyan);color:#0e0820;box-shadow:0 4px 0 #0a8aa3}
+.btn:hover{box-shadow:0 6px 0 #0a8aa3}.btn:active{box-shadow:0 1px 0 #0a8aa3}
+.btn.acc,.btn.pink,.hero .btn.hot{background:var(--mag);color:#fff;box-shadow:0 4px 0 #a3126b}
+.btn.sun{background:var(--cyan);color:#0e0820;box-shadow:0 4px 0 #0a8aa3}
+.btn.light{background:#f3efff;color:#120a26;box-shadow:0 4px 0 #6d5fa8}
+.btn.ghost,.btn.ghost:hover{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px currentColor}
+button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--cyan)}
+.sticker{filter:drop-shadow(0 6px 0 rgba(0,0,0,.35))}
+.nav{background:rgba(18,10,38,.84);border-bottom:1px solid #2a1c4f}
+.links a{color:var(--ink)}.links a:hover{background:#2a1c4f}
+.chip{background:var(--panel);color:var(--ink)}.chip:hover{background:#2e1f55}
+.chip b{background:var(--mag)}
+#acct{background:var(--mag);color:#fff}
+.wallet,.wallet:hover{background:#2a1c4f;color:var(--ink)}
+.hero{background:var(--night)}
+.marq{background:#0b0618;border-block:0;box-shadow:inset 0 2px 0 var(--mag),inset 0 -2px 0 var(--cyan)}
+.featured{background:var(--night2)}
+.featured::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 78% 50%,rgba(255,47,168,.28),transparent 45%),radial-gradient(circle at 10% 20%,rgba(34,228,255,.16),transparent 40%);pointer-events:none}
+.featured .wrap{position:relative}
+.featured .kick{background:var(--cyan);color:#0e0820}
+.featured p{color:var(--soft)}
+.featured li::before{color:var(--cyan)}
+.feat{border-color:#0b0618;box-shadow:0 10px 0 var(--mag),0 0 60px rgba(255,47,168,.35)}
+.g{box-shadow:0 8px 0 color-mix(in srgb,var(--c) 55%,#000),0 0 40px color-mix(in srgb,var(--c) 25%,transparent)}
+.tag{background:#120a26;color:#fff}
+.g .btn{background:#fff;color:#120a26;box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.crew{background:var(--night2)}
+.cc{color:#120a26}.cc.w{color:#fff}
+.vs{background:var(--mag)}
+.vmid .vsx{color:var(--cyan);text-shadow:0 6px 0 #120a26}
+.vmid .soon{background:#120a26;color:#fff}
+.passes{background:var(--night2)}
+.passes::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 0,rgba(34,228,255,.18),transparent 50%);pointer-events:none}
+.passes .wrap{position:relative}
+.passes .lede,.note{color:var(--soft)}
+.t{background:var(--panel);color:var(--ink);box-shadow:0 8px 0 #0b0618;border:1px solid var(--line)}
+.t.star{background:linear-gradient(160deg,#3a1670,#22163f);border:2px solid var(--mag);box-shadow:0 8px 0 #a3126b,0 0 50px rgba(255,47,168,.3)}
+.t .tl,.price small,.t.star .tl,.t.star .price small{color:var(--soft)}
+.t li::before{background-color:var(--cyan)}.t.star li::before{background-color:var(--mag)}
+.badge{background:var(--cyan);color:#0e0820}
+.tee .art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.tee p{color:var(--soft)}
+select{background:var(--panel);color:var(--ink);border-color:var(--line)}
+.bag{background:var(--panel);border:1px solid var(--line)}
+.about{background:linear-gradient(135deg,#3a1670,#1a1036 70%)}
+.about .board{border-color:#2a1c4f;box-shadow:0 10px 0 var(--mag)}
+.made div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+.made b{color:var(--cyan)}
+footer{background:#0b0618}
+footer a{color:var(--cyan)}
+.pbar{background:var(--panel);color:var(--ink)}
+.modal,.drawer{background:rgba(8,4,20,.6)}
+.mbox{background:var(--card);color:var(--ink);box-shadow:0 10px 0 var(--mag),0 30px 70px rgba(0,0,0,.5);border:1px solid var(--line)}
+.mbox p,.mbox .chk,.fine{color:var(--soft)}
+.mbox input[type=email],.mbox input[type=password]{background:var(--night);color:var(--ink);border-color:var(--line)}
+.tabs{background:var(--night)}.tabs button{color:var(--soft)}.tabs button[aria-pressed=true]{background:#2e1f55;color:var(--ink)}
+.err{color:#ff6b8a}
+.stats div{background:#2a1c4f;color:var(--soft)}.stats b{color:var(--ink)}
+.dpanel{background:var(--card);color:var(--ink)}
+.dhead{background:var(--mag);color:#fff}.dhead .btn{background:#120a26;color:#fff;box-shadow:none}
+.line{border-color:var(--line)}.line svg{background:#2a1c4f}
+.qty{background:var(--night)}.qty button{background:#2e1f55;color:var(--ink)}
+.dfoot{border-color:var(--line)}
+.sum.tot{color:var(--ink)}
+</style>
 <script>
 {
 const $=id=>document.getElementById(id);
 const JURL='https://greysonetestgame.openletters.workers.dev/';
 const GAMES=[
-{id:'jumpy-jumpy',c:'#7b5cff',f:'#fff',name:'Jumpy Jumpy On Tour',tag:'Featured',cost:1,ext:true,desc:'A man, his big fluffy dog and eighteen stops between them and a million pounds.',img:'img/jumpy-jumpy.jpg'},
-{id:'six-elements',c:'#ff6a1f',f:'#fff',name:'Six Elements',tag:'Anime boss rush',cost:1,desc:"Greyson's own heroes take on giant bosses, one element at a time.",img:'img/six-elements.jpg'},
-{id:'zombie-snipe',c:'#ef2b3c',f:'#fff',name:'Zombie Snipe',tag:'Ages 12+',cost:1,desc:'Look down the scope, hold your breath and clear the airport before the horde reaches you.',img:'img/zombie-snipe.jpg'},
-{id:'cat-dash',c:'#36c5ff',f:'#15121f',name:'Chalk Guy Cat Dash',tag:'Runner',cost:1,desc:'Chalk Guy runs, the Maine Coons charge. Tap to jump, hold to jump higher.',img:'img/cat-dash.jpg'},
-{id:'gone-fishing',c:'#1b9ad8',f:'#fff',name:'Gone Fishing',tag:'New · 3D',cost:1,desc:'Cast off, dive deep and reel in sharks, stingrays, electric eels and, if you dare, the Kraken.',img:'img/gone-fishing.jpg'},
-{id:'bedtime-chalk-guy',c:'#ffd23f',f:'#15121f',name:'Bedtime Chalk Guy',tag:'Free',cost:0,desc:'Click Chalk Guy and find out what he thinks about bedtime. Sound on.',img:'img/bedtime-chalk-guy.jpg'},
-{id:null,name:'Cat vs Shark',c:'#ff3f8e',f:'#fff',tag:'Coming soon',cost:0,desc:'Cats on land, sharks in the sea, one arena. In the workshop now.',art:'vs'}];
+{id:'jumpy-jumpy',c:'#7b3ff2',f:'#fff',name:'Jumpy Jumpy On Tour',tag:'Featured',cost:1,ext:true,desc:'A man, his big fluffy dog and eighteen stops between them and a million pounds.',img:'img/jumpy-jumpy.jpg'},
+{id:'six-elements',c:'#ff2fa8',f:'#fff',name:'Six Elements',tag:'Anime boss rush',cost:1,desc:"Greyson's own heroes take on giant bosses, one element at a time.",img:'img/six-elements.jpg'},
+{id:'zombie-snipe',c:'#3a1670',f:'#fff',name:'Zombie Snipe',tag:'Ages 12+',cost:1,desc:'Look down the scope, hold your breath and clear the airport before the horde reaches you.',img:'img/zombie-snipe.jpg'},
+{id:'cat-dash',c:'#22e4ff',f:'#120a26',name:'Chalk Guy Cat Dash',tag:'Runner',cost:1,desc:'Chalk Guy runs, the Maine Coons charge. Tap to jump, hold to jump higher.',img:'img/cat-dash.jpg'},
+{id:'gone-fishing',c:'#1a8fd0',f:'#fff',name:'Gone Fishing',tag:'New · 3D',cost:1,desc:'Cast off, dive deep and reel in sharks, stingrays, electric eels and, if you dare, the Kraken.',img:'img/gone-fishing.jpg'},
+{id:'bedtime-chalk-guy',c:'#8d86b8',f:'#120a26',name:'Bedtime Chalk Guy',tag:'Free',cost:0,desc:'Click Chalk Guy and find out what he thinks about bedtime. Sound on.',img:'img/bedtime-chalk-guy.jpg'},
+{id:null,name:'Cat vs Shark',c:'#c2187a',f:'#fff',tag:'Coming soon',cost:0,desc:'Cats on land, sharks in the sea, one arena. In the workshop now.',art:'vs'}];
 const ART={
 vs:'<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="vsg" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#ffe2d1"/><stop offset="1" stop-color="#ffd0e3"/></radialGradient></defs><rect width="320" height="180" fill="url(#vsg)"/><use href="#cat" x="34" y="26" width="128" height="128"/><use href="#shark" x="160" y="26" width="128" height="128"/><text x="160" y="104" text-anchor="middle" font-family="Outfit,Inter,sans-serif" font-weight="700" font-size="30" fill="#121212">vs</text></svg>'};
 const TEES=[
@@ -435,8 +506,8 @@ async function payBag(){
  if(r.url){location.href=r.url;return}
  $('paybag').disabled=false;$('paybag').textContent='Checkout';closeBag();modal('Hmm',r.error||'Something went wrong. Try again.','OK')}
 $('glist').innerHTML=GAMES.map((g,i)=>`<article class="g" style="--c:${g.c};--f:${g.f}"><div class="cover">${g.img?`<img src="${g.img}" alt="${esc(g.name)}" loading="lazy">`:ART[g.art]}<span class="tag">${esc(g.tag)}</span></div><div class="gbody"><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p><div class="grow">${!g.id?'<span class="cost">Pass holders play first</span><a class="btn" href="#passes">Get the pass</a>':`<span class="cost">${g.cost?'1 play':'Always free'}</span>${g.ext?`<a class="btn jjplay" href="${JURL}" target="_blank" rel="noopener">Play ▶</a>`:`<button class="btn" data-play="${i}" type="button">Play ▶</button>`}`}</div></div></article>`).join('');
-$('tlist').innerHTML=TEES.map((t,i)=>`<article class="tee"><div class="art" style="background:${({jumpy:'#e9e2ff',gorilla:'#ffd6ef',crew:'#ddf4ff',vs:'#ffe0ee',chalk:'#fff1bd',bear:'#e4f2ff',dog:'#e9e2ff',coons:'#ffe4d6'})[t.id]||'#f3f0f8'}">${t.isNew?'<span class="new">New!</span>':''}<svg viewBox="0 0 300 320" role="img" aria-label="${esc(t.name)} T-shirt"><use href="#tee" color="${t.col}"/>${t.print}</svg></div><div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div><div class="trow"><select id="sz-${t.id}" aria-label="Size for ${esc(t.name)}">${SIZES.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" data-tee="${i}" type="button">Add · <span id="pr-${t.id}">£16</span></button></div></article>`).join('');
-const CREW=[{id:'fox',name:'Fox',c:'#36c5ff',fact:'The boss. Runs the arcade and guards every coin.'},{id:'cat',name:'Cat',c:'#ff3f8e',w:1,fact:'A Maine Coon. Sworn enemy of sharks.'},{id:'dog',name:'Dog',c:'#ffd23f',fact:'Player 2. Always ready, tail always wagging.'},{id:'bear',name:'Bear',c:'#ff6a1f',w:1,fact:'Bear Mode is permanently switched on.'},{id:'shark',name:'Shark',c:'#7b5cff',w:1,fact:'Big grin, bigger teeth. Does not like cats.'}];
+$('tlist').innerHTML=TEES.map((t,i)=>`<article class="tee"><div class="art" style="background:${({gorilla:'#3a1670',jumpy:'#2a1c4f',crew:'#123a52',vs:'#4a1240',chalk:'#22163f',bear:'#2e2a52',dog:'#123a52',coons:'#4a1240'})[t.id]||'#f3f0f8'}">${t.isNew?'<span class="new">New!</span>':''}<svg viewBox="0 0 300 320" role="img" aria-label="${esc(t.name)} T-shirt"><use href="#tee" color="${t.col}"/>${t.print}</svg></div><div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div><div class="trow"><select id="sz-${t.id}" aria-label="Size for ${esc(t.name)}">${SIZES.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" data-tee="${i}" type="button">Add · <span id="pr-${t.id}">£16</span></button></div></article>`).join('');
+const CREW=[{id:'fox',name:'Fox',c:'#7b3ff2',w:1,fact:'The boss. Runs the arcade and guards every coin.'},{id:'cat',name:'Cat',c:'#ff2fa8',w:1,fact:'A Maine Coon. Sworn enemy of sharks.'},{id:'dog',name:'Dog',c:'#22e4ff',fact:'Player 2. Always ready, tail always wagging.'},{id:'bear',name:'Bear',c:'#8d86b8',fact:'Bear Mode is permanently switched on.'},{id:'shark',name:'Shark',c:'#3a1670',w:1,fact:'Big grin, bigger teeth. Does not like cats.'}];
 $('cgrid').innerHTML=CREW.map(c=>`<article class="cc${c.w?' w':''}" style="--c:${c.c}"><svg class="sticker" viewBox="0 0 200 200" aria-hidden="true"><use href="#${c.id}"/></svg><h3>${c.name}</h3><p>${c.fact}</p></article>`).join('');
 {const items=[['fox','Jumpy Jumpy On Tour'],['cat','Six Elements'],['shark','Zombie Snipe'],['dog','Chalk Guy Cat Dash'],['shark','Gone Fishing'],['bear','Bedtime Chalk Guy'],['cat','Cat vs Shark: coming soon']].map(([a,n])=>`<span><svg viewBox="0 0 200 200"><use href="#${a}"/></svg>${n}</span>`).join('');$('mtrack').innerHTML=items+items}
 const priceOf=s=>s.startsWith('Kids')?16:20;

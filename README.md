@@ -1,6 +1,6 @@
 # G's Arcade
 
-The arcade website for Greyson's games: a fox-coin brand, coins and a G's Pass to play, and a tee shop.
+The arcade website for Greyson's games: a neon gorilla brand, coins and a G's Pass to play, and a tee shop. Colours come from the gorilla: night purple `#120a26`, magenta `#ff2fa8`, cyan `#22e4ff`, violet `#7b3ff2`, lavender `#8d86b8` (see the NEON THEME block at the end of `public/index.html`).
 
 - `public/index.html` is the home page: the games list, passes, tees, about, and the sign-in and account boxes.
 - `public/img/` holds the gorilla mascot (`gorilla.webp`, `gorilla-logo.webp`), the game covers and the Jumpy Jumpy characters (rendered from the game's own drawing code).
