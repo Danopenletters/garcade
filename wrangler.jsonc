@@ -6,6 +6,7 @@
   // keep variables added in the Cloudflare dashboard (like ADMIN_EMAILS) when GitHub deploys
   "keep_vars": true,
   // the arcade's own web address (Cloudflare creates the DNS records and the padlock certificate)
+  "workers_dev": true, // keep garcade.openletters.workers.dev working too
   "routes": [
     { "pattern": "greyarcade.co.uk", "custom_domain": true },
     { "pattern": "www.greyarcade.co.uk", "custom_domain": true }
