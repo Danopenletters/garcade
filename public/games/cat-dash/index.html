@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chalk Guy Cat Dash</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: silly dad-made game. IDEA: a classroom blackboard someone turned into a runner game. PICTURE: the son's chalk man running, chalk Maine Coons coming at him.
+   COLOUR+TYPE: blackboard green, chalk yellow, ginger/white cat chalk, pink accent; Cabin Sketch + Gochi Hand. LAYOUT: game board fills the top, short controls line under it. */
+:root{color-scheme:dark;--board:#2c4436;--chalk:#f1d98f;--white:#f4f1e6;--pink:#ff9fb7;--wood:#7a5232}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--white);font:18px/1.4 "Gochi Hand",cursive;overflow-x:clip;min-height:100vh;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.board{margin:clamp(8px,2vw,20px);border-radius:6px;background:radial-gradient(ellipse at 30% 20%,#355343,var(--board) 55%,#22362b);box-shadow:inset 0 0 80px rgba(0,0,0,.55),0 0 0 10px #5c3c22,0 8px 30px rgba(0,0,0,.5);overflow:hidden}
+h1{font:700 clamp(28px,4.4vw,46px)/1.05 "Cabin Sketch",cursive;margin:0;padding:clamp(16px,2.6vw,28px) clamp(18px,4vw,44px) 4px;opacity:.92;text-wrap:balance}
+#c{display:block;width:100%;height:min(68vh,560px);min-height:320px;touch-action:manipulation;cursor:pointer;outline:none}
+.help{margin:0;padding:6px clamp(18px,4vw,44px) 16px;opacity:.75;font-size:19px}
+kbd{font:inherit;border:2px solid rgba(244,241,230,.6);border-radius:6px;padding:0 8px}
+</style>
+<main class="board">
+<h1>Chalk Guy vs. the Maine Coons</h1>
+<canvas id="c" tabindex="0" aria-label="Game: press space or tap to jump over the cats"></canvas>
+<p class="help">Press <kbd>Space</kbd> or tap to jump. Hold for a bigger jump. Sound on.</p>
+</main>
+<script>
+{
+const cv=document.getElementById('c'),ctx=cv.getContext('2d');
+const layer=document.createElement('canvas'),lx=layer.getContext('2d');
+const CHALK='#f1d98f',WHITE='#f4f1e6',PINK='#ff9fb7',GINGER='#f3a86b',GREY='#d9d6cc';
+const LH=420,GROUND=362,S=0.29;
+let W=600,scale=1,dpr=1,noise;
+// --- chalk speckle pattern (punched out of every chalk line) ---
+{const n=document.createElement('canvas');n.width=n.height=192;const g=n.getContext('2d');const d=g.createImageData(192,192);for(let i=0;i<d.data.length;i+=4){const r=Math.random();d.data[i+3]=r<.38?(r<.15?255:150):0}g.putImageData(d,0,0);noise=n}
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);const w=cv.clientWidth,h=cv.clientHeight;cv.width=layer.width=Math.round(w*dpr);cv.height=layer.height=Math.round(h*dpr);scale=h/LH;W=w/scale}
+const ro=new ResizeObserver(resize);ro.observe(cv);resize();
+
+// --- the chalk man, traced from the drawing (420x580 box) ---
+const P=s=>new Path2D(s);
+const BODY=[P('M312 26 C250 40 200 85 170 150 C140 220 140 320 180 380 C205 412 245 420 280 400 C330 370 352 300 352 230 C352 150 338 70 312 26 Z'),
+ P('M232 92 C255 160 300 240 336 285 M186 172 C220 230 262 285 300 312'),
+ P('M340 100 L404 138 L346 160'),
+ P('M182 120 C150 170 125 230 112 290 M200 150 C175 200 150 250 135 295'),
+ P('M112 290 C95 292 88 305 92 318 M112 300 L108 322 M122 300 L122 324 M135 295 C140 305 138 316 132 322'),
+ P('M343 212 C356 250 364 300 360 345 M330 260 C340 290 345 320 340 350'),
+ P('M340 350 C326 360 326 380 338 388 M350 360 L352 390 M362 356 L368 386 M360 345 C374 350 380 362 376 376')];
+const LEGL=P('M190 395 L172 470 M212 412 L205 515 M172 470 L120 455 L104 540 L178 548 L170 510 M205 515 L180 520');
+const LEGR=P('M238 418 L246 470 M262 410 L268 490 M246 470 L272 488 L270 535 L304 520 L310 548 L240 552 L238 520');
+const HAIR=P('M205 95 C190 110 165 120 140 112 C118 106 96 102 80 92 C68 82 76 68 98 70 C112 72 124 74 130 66 C138 52 160 44 182 44 C206 44 220 58 214 76 C210 86 200 90 205 95 Z M120 88 C132 90 150 92 160 86');
+const DOTS=[[226,158,7],[224,190,6],[252,205,7],[250,234,6],[290,243,6],[295,270,7]];
+
+function rot(c,px,py,a){c.translate(px,py);c.rotate(a);c.translate(-px,-py)}
+function drawMan(c,x,y,o){
+  c.save();c.translate(x,y);c.scale(S,S);c.translate(-230,-550);
+  c.strokeStyle=CHALK;c.fillStyle=CHALK;c.lineWidth=8;c.lineCap=c.lineJoin='round';
+  c.save();rot(c,200,400,o.legL);c.stroke(LEGL);c.restore();
+  c.save();rot(c,252,412,o.legR);c.stroke(LEGR);c.restore();
+  c.save();c.translate(0,o.bob);rot(c,240,400,o.lean);
+  BODY.forEach(p=>c.stroke(p));
+  DOTS.forEach(([a,b,r])=>{c.beginPath();c.ellipse(a,b,r,r*o.blink,0,0,7);c.fill()});
+  c.save();rot(c,205,95,o.hair);c.stroke(HAIR);c.restore();
+  c.restore();c.restore();
+}
+// --- a chalk Maine Coon: big ruff, ear tufts, huge fluffy tail ---
+function zig(c,pts){c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.stroke()}
+function drawCat(c,cat,t){
+  const k=cat.k,ph=t*9+cat.seed;
+  c.save();c.translate(cat.x,GROUND);c.strokeStyle=cat.col;c.fillStyle=cat.col;c.lineWidth=3.2;c.lineCap=c.lineJoin='round';
+  // legs
+  [[-32,.0],[-20,Math.PI],[22,Math.PI],[34,0]].forEach(([lx2,o])=>{const sw=Math.sin(ph+o)*6*k;c.beginPath();c.moveTo(lx2*k,-20*k);c.lineTo(lx2*k+sw,-1);c.lineTo(lx2*k+sw-5*k,-1);c.stroke()});
+  // body
+  const pb=[];for(let i=0;i<28;i++){const a=i/28*Math.PI*2,r=1+(i%2?.09:0);pb.push([Math.cos(a)*46*k*r,-38*k+Math.sin(a)*24*k*r])}zig(c,pb);
+  // tail
+  const sway=Math.sin(t*4+cat.seed)*.25,L=[],R=[];
+  for(let i=0;i<=12;i++){const u=i/12,x0=40*k,y0=-42*k,x1=(98+sway*30)*k,y1=-48*k,x2=(80+sway*40)*k,y2=-110*k;
+    const bx=(1-u)**2*x0+2*(1-u)*u*x1+u*u*x2,by=(1-u)**2*y0+2*(1-u)*u*y1+u*u*y2;
+    const dx=2*(1-u)*(x1-x0)+2*u*(x2-x1),dy=2*(1-u)*(y1-y0)+2*u*(y2-y1),m=Math.hypot(dx,dy)||1,nx=-dy/m,ny=dx/m;
+    const w=k*(7+9*Math.sin(Math.PI*Math.min(u*1.15,1)))+(i%2?3*k:0);L.push([bx+nx*w,by+ny*w]);R.unshift([bx-nx*w,by-ny*w])}
+  zig(c,L.concat(R));
+  // head with ruff
+  const hx=-50*k,hy=-58*k,ph2=[];for(let i=0;i<22;i++){const a=i/22*Math.PI*2,r=19*k*(1+(i%2?.14:0)*(Math.sin(a)>-.2?1:0));ph2.push([hx+Math.cos(a)*r,hy+Math.sin(a)*r])}zig(c,ph2);
+  // ears + tufts
+  c.beginPath();c.moveTo(hx-14*k,hy-10*k);c.lineTo(hx-11*k,hy-36*k);c.lineTo(hx-2*k,hy-17*k);c.moveTo(hx+3*k,hy-17*k);c.lineTo(hx+12*k,hy-36*k);c.lineTo(hx+15*k,hy-10*k);
+  c.moveTo(hx-11*k,hy-36*k);c.lineTo(hx-13*k,hy-45*k);c.moveTo(hx+12*k,hy-36*k);c.lineTo(hx+14*k,hy-45*k);c.stroke();
+  // face
+  [[-7,0],[7,0]].forEach(([ex])=>{c.beginPath();c.arc(hx+ex*k,hy-2*k,2.6*k,0,7);c.fill()});
+  c.beginPath();c.moveTo(hx-2*k,hy+6*k);c.lineTo(hx+2*k,hy+6*k);c.lineTo(hx,hy+9*k);c.closePath();c.fill();
+  c.lineWidth=1.8;c.beginPath();[[-1,-2],[-1,2],[1,-2],[1,2]].forEach(([s,d])=>{c.moveTo(hx+s*6*k,hy+8*k);c.lineTo(hx+s*30*k,hy+8*k+d*3*k)});c.stroke();
+  c.restore();
+}
+// --- background doodles (slow parallax) ---
+const STARS=Array.from({length:22},()=>[Math.random()*1600,20+Math.random()*170,2+Math.random()*3]);
+function drawBg(c,scroll){
+  c.save();c.globalAlpha=.32;c.strokeStyle=WHITE;c.fillStyle=WHITE;c.lineWidth=2.5;c.lineCap='round';
+  STARS.forEach(([x,y,r])=>{const sx=((x-scroll*.05)%1600+1600)%1600-50;c.beginPath();c.moveTo(sx-r,y);c.lineTo(sx+r,y);c.moveTo(sx,y-r);c.lineTo(sx,y+r);c.stroke()});
+  const mx=W-90;c.beginPath();c.arc(mx,72,30,-1.9,1.9);c.arc(mx+14,72,24,1.75,-1.75,true);c.stroke();
+  for(let i=0;i<3;i++){const hx=((i*520+260-scroll*.25)%1560+1560)%1560-140;c.strokeRect(hx,GROUND-70,60,70);c.beginPath();c.moveTo(hx-8,GROUND-68);c.lineTo(hx+30,GROUND-104);c.lineTo(hx+68,GROUND-68);c.stroke();c.strokeRect(hx+22,GROUND-38,16,38);c.strokeRect(hx+8,GROUND-58,12,12)}
+  c.restore();
+  // ground
+  c.save();c.strokeStyle=WHITE;c.globalAlpha=.75;c.lineWidth=4;c.lineCap='round';c.beginPath();c.moveTo(-10,GROUND+2);c.lineTo(W+10,GROUND+2);c.stroke();
+  c.globalAlpha=.4;c.lineWidth=2.5;for(let x=-(scroll%46);x<W+46;x+=46){c.beginPath();c.moveTo(x,GROUND+14+(x*7%5));c.lineTo(x+14,GROUND+14+(x*3%4));c.stroke()}
+  c.restore();
+}
+function bubble(c,x,y,text,col,big){
+  c.save();c.font=`${big?34:26}px "Gochi Hand", cursive`;const lines=text.split('\n'),tw=Math.max(...lines.map(l=>c.measureText(l).width)),lh=big?38:30;
+  const w=tw+44,h=lines.length*lh+26;x=Math.max(8,Math.min(W-w-8,x));
+  c.strokeStyle=WHITE;c.lineWidth=3;c.beginPath();c.ellipse(x+w/2,y+h/2,w/2+6,h/2+4,0,0,7);c.stroke();
+  c.beginPath();c.moveTo(x+w*.25,y+h+2);c.lineTo(x+w*.18,y+h+26);c.lineTo(x+w*.36,y+h+1);c.stroke();
+  c.fillStyle=col;c.textAlign='center';c.textBaseline='middle';lines.forEach((l,i)=>c.fillText(l,x+w/2,y+13+lh/2+i*lh));c.restore();
+}
+
+// --- sound ---
+let ac=null,voices=[];
+const getV=()=>{try{voices=speechSynthesis.getVoices()}catch(e){}};if('speechSynthesis' in window){getV();speechSynthesis.onvoiceschanged=getV}
+const pickV=()=>voices.find(v=>/en-GB/i.test(v.lang))||voices.find(v=>/^en/i.test(v.lang))||null;
+function say(text,pitch,rate){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text),v=pickV();if(v){u.voice=v;u.lang=v.lang}u.pitch=pitch;u.rate=rate;speechSynthesis.speak(u)}catch(e){}}
+function blip(f0,f1,dur,type){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.type=type||'triangle';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur);g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)}catch(e){}}
+
+// --- game state ---
+let best=0;try{best=+localStorage.getItem('chalkCatBest')||0}catch(e){}
+let state='ready',man,cats,speed,scroll,nextCat,score,clock,nextShout,shoutUntil,deadAt,flick,holding=false;
+function reset(){man={x:Math.max(70,W*.16),y:GROUND,vy:0,air:false,phase:0};cats=[];speed=300;scroll=0;nextCat=1.2;score=0;clock=0;nextShout=5+Math.random()*5;shoutUntil=0;flick=9}
+reset();
+function jump(){
+  if(state==='ready'){state='run';reset();jumpNow();return}
+  if(state==='dead'){if(performance.now()-deadAt>700){state='run';reset()}return}
+  jumpNow();
+}
+function jumpNow(){if(!man.air){man.vy=-830;man.air=true;flick=0;blip(320,760,.18)}}
+function down(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW'){e.preventDefault();if(!e.repeat){holding=true;jump()}}}
+function up(e){if(e.code==='Space'||e.code==='ArrowUp'||e.code==='KeyW')holding=false}
+addEventListener('keydown',down);addEventListener('keyup',up);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();holding=true;cv.focus();jump()});
+addEventListener('pointerup',()=>holding=false);addEventListener('pointercancel',()=>holding=false);
+
+function spawn(){
+  const k=.85+Math.random()*.45,col=Math.random()<.65?GINGER:GREY;
+  cats.push({x:W+80,k,col,seed:Math.random()*10,passed:false});
+  if(Math.random()<.18&&speed>360)cats.push({x:W+80+140*k+20,k:.75,col:GREY,seed:Math.random()*10,passed:false});
+  const gap=(380+Math.random()*420)+speed*.5;nextCat=gap/speed;
+}
+function hit(c){
+  const ml=man.x-62*S,mr=man.x+100*S,mb=man.y-6;
+  const cl=c.x-64*c.k,cr=c.x+42*c.k,ct=GROUND-70*c.k;
+  return mr>cl+6&&ml<cr-6&&mb>ct+6;
+}
+function shout(){shoutUntil=clock+2;say("Don't scratch my balls!",1.6,1.15)}
+function die(){state='dead';deadAt=performance.now();if(score>best){best=score;try{localStorage.setItem('chalkCatBest',best)}catch(e){}}blip(500,90,.5,'sawtooth');setTimeout(()=>say('Greyson! Get your ass to bed!',.85,1.02),250)}
+
+function update(dt){
+  flick+=dt;
+  if(state!=='run'){man.phase+=dt*(state==='ready'?4:0);return}
+  clock+=dt;speed=Math.min(640,300+clock*9);scroll+=speed*dt;
+  // man physics
+  if(man.air){const g=(holding&&man.vy<0)?1900:3300;man.vy+=g*dt;man.y+=man.vy*dt;if(man.y>=GROUND){man.y=GROUND;man.vy=0;man.air=false;blip(140,90,.08)}}
+  man.phase+=dt*speed/26;
+  // cats
+  nextCat-=dt;if(nextCat<=0)spawn();
+  for(const c of cats){c.x-=(speed+50)*dt;if(!c.passed&&c.x+42*c.k<man.x-62*S){c.passed=true;score++;blip(880,1320,.09,'square')}if(hit(c))return die()}
+  cats=cats.filter(c=>c.x>-200);
+  // shouts: when a cat gets close, every so often
+  const near=cats.some(c=>c.x-man.x<230&&c.x>man.x);
+  if(clock>nextShout&&(near||clock>nextShout+5)){shout();nextShout=clock+8+Math.random()*8}
+}
+function pose(){
+  const run=state==='run'&&!man.air,s=Math.sin(man.phase);
+  let hair=0;
+  if(flick<1.2){const u=flick/1.2;hair=-0.85*Math.sin(Math.PI*Math.min(u*1.6,1))*(1-u*.5)+(u>.6?Math.sin(u*20)*.08*(1-u):0)}
+  else hair=run?Math.sin(man.phase*2)*.08:0;
+  return{legL:man.air?.45:(run?s*.42:(state==='ready'?Math.sin(man.phase)*.08:0)),legR:man.air?-.3:(run?-s*.42:0),bob:run?-Math.abs(s)*14:0,lean:man.air?-.08:(run?.05:0),hair,
+    blink:(state==='dead')?.25:((clock*1000%3200)<120?.2:1)};
+}
+function render(){
+  const z=dpr*scale;
+  ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,cv.width,cv.height);
+  lx.setTransform(1,0,0,1,0,0);lx.globalCompositeOperation='source-over';lx.clearRect(0,0,layer.width,layer.height);
+  lx.setTransform(z,0,0,z,0,0);
+  drawBg(lx,scroll);
+  cats.forEach(c=>drawCat(lx,c,clock));
+  drawMan(lx,man.x,man.y,pose());
+  // HUD
+  lx.save();lx.fillStyle=WHITE;lx.font='26px "Gochi Hand", cursive';lx.textAlign='right';lx.fillText(`Cats jumped: ${score}`,W-18,34);lx.globalAlpha=.7;lx.font='20px "Gochi Hand", cursive';lx.fillText(`Best: ${best}`,W-18,60);lx.restore();
+  if(state==='run'&&clock<shoutUntil)bubble(lx,man.x+20,man.y-270,"Don't scratch\nmy balls!",PINK,false);
+  if(state==='ready'){bubble(lx,W/2-170,70,'Press space or tap\nto start running',WHITE,true)}
+  if(state==='dead'){bubble(lx,man.x+10,man.y-290,'GREYSON!\nGet your ass to bed!',PINK,true);lx.save();lx.fillStyle=WHITE;lx.globalAlpha=.75;lx.font='22px "Gochi Hand", cursive';lx.textAlign='center';lx.fillText('Space or tap to try again',W/2,GROUND+44);lx.restore()}
+  // chalk texture
+  lx.setTransform(1,0,0,1,0,0);lx.globalCompositeOperation='destination-out';lx.fillStyle=lx.createPattern(noise,'repeat');lx.fillRect(0,0,layer.width,layer.height);
+  ctx.drawImage(layer,0,0);
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.033,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+document.addEventListener('visibilitychange',()=>{last=performance.now()});
+}
+</script>
+</body></html>

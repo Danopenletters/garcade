@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bedtime Chalk Guy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cabin+Sketch:wght@700&family=Gochi+Hand&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful, a dad's in-joke. IDEA: a school blackboard. PICTURE: the son's chalk man, big, clickable.
+   COLOUR+TYPE: blackboard green, chalk yellow/white, one pink chalk accent; Cabin Sketch + Gochi Hand. LAYOUT: board fills the screen, title chalked top, tiny "original" pinned in a corner. */
+:root{color-scheme:dark;--bg:#22362b;--board:#2c4436;--chalk:#f1d98f;--white:#f4f1e6;--pink:#ff9fb7;--wood:#7a5232}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--wood);color:var(--white);font:18px/1.4 "Gochi Hand",cursive;overflow-x:clip;min-height:100vh}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.board{margin:clamp(8px,2vw,20px);min-height:calc(100vh - clamp(16px,4vw,40px));border-radius:6px;background:radial-gradient(ellipse at 30% 20%,#355343,var(--board) 55%,var(--bg));box-shadow:inset 0 0 80px rgba(0,0,0,.55),0 0 0 10px #5c3c22,0 8px 30px rgba(0,0,0,.5);position:relative;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
+h1{font:700 clamp(30px,5vw,50px)/1.05 "Cabin Sketch",cursive;color:var(--white);margin:0;padding:clamp(18px,3vw,32px) clamp(18px,4vw,48px) 0;text-wrap:balance;opacity:.92}
+.stage{position:relative;display:grid;place-items:center;padding:clamp(70px,10vh,110px) 8px 8px}
+#guy{width:min(78vw,52vh,460px);height:auto;cursor:pointer;overflow:visible;outline:none;-webkit-tap-highlight-color:transparent}
+#guy:focus-visible{filter:drop-shadow(0 0 10px rgba(255,159,183,.7))}
+.ln{fill:none;stroke:var(--chalk);stroke-width:7;stroke-linecap:round;stroke-linejoin:round}
+.dot{fill:var(--chalk)}
+#hair{transform-origin:205px 95px;transform-box:view-box}
+#body{transform-origin:200px 540px;transform-box:view-box}
+.go #hair{animation:flick 1.5s cubic-bezier(.3,1.4,.5,1)}
+.go #body{animation:sass 1.6s ease-in-out}
+.go .dot{animation:blink 1.6s}
+@keyframes flick{0%{transform:rotate(0)}14%{transform:rotate(14deg) translateY(4px)}34%{transform:rotate(-48deg) translate(-6px,-14px)}52%{transform:rotate(-30deg) translate(-4px,-8px)}70%{transform:rotate(8deg)}86%{transform:rotate(-4deg)}100%{transform:rotate(0)}}
+@keyframes sass{0%,100%{transform:rotate(0)}12%{transform:rotate(3deg)}30%{transform:rotate(-7deg) translateY(-6px)}55%{transform:rotate(-5deg)}75%{transform:rotate(2deg)}}
+@keyframes blink{0%,40%,60%,100%{transform:scaleY(1)}48%{transform:scaleY(.2)}}
+.dot{transform-box:fill-box;transform-origin:center}
+.bubble{position:absolute;top:0;left:52%;translate:-5% 0;max-width:min(380px,80vw);background:none;border:4px solid var(--white);border-radius:48% 52% 45% 55%/55% 45% 55% 45%;padding:18px 26px;font-size:clamp(22px,3.6vw,32px);line-height:1.15;color:var(--white);text-align:center;opacity:0;scale:.6;transition:opacity .2s,scale .35s cubic-bezier(.3,1.6,.5,1);pointer-events:none;filter:url(#chalky)}
+.bubble b{color:var(--pink);font-weight:400}
+.bubble::after{content:"";position:absolute;left:14%;bottom:-26px;width:26px;height:30px;border-left:4px solid var(--white);border-bottom:4px solid var(--white);transform:skewX(25deg) rotate(-10deg);border-radius:0 0 0 12px}
+.show .bubble{opacity:1;scale:1}
+@media(max-width:600px){.bubble{left:4%;translate:0}}
+.hint{text-align:center;color:var(--white);opacity:.7;margin:0;padding:0 16px 6px;font-size:20px}
+</style>
+<main class="board">
+<h1>Click him.</h1>
+<div class="stage" id="stage">
+<div class="bubble" id="bubble" aria-live="polite"><b>Greyson!</b> Get your ass to bed!</div>
+<svg id="guy" viewBox="0 0 420 580" role="button" tabindex="0" aria-label="Chalk man. Click to make him tell Greyson to go to bed">
+<defs><filter id="chalky" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="4" result="d"/><feTurbulence type="fractalNoise" baseFrequency="2.2" numOctaves="1" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.7" result="m"/><feComposite in="d" in2="m" operator="in"/></filter></defs>
+<g filter="url(#chalky)">
+<g id="body">
+<!-- legs and feet -->
+<path class="ln" d="M190 395 L172 470 M212 412 L205 515 M238 418 L246 470 M262 410 L268 490"/>
+<path class="ln" d="M172 470 L120 455 L104 540 L178 548 L170 510 M205 515 L180 520 M246 470 L272 488 L270 535 L304 520 L310 548 L240 552 L238 520"/>
+<!-- left arm + claw hand -->
+<path class="ln" d="M182 120 C150 170 125 230 112 290 M200 150 C175 200 150 250 135 295"/>
+<path class="ln" d="M112 290 C95 292 88 305 92 318 M112 300 L108 322 M122 300 L122 324 M135 295 C140 305 138 316 132 322"/>
+<!-- the big egg -->
+<path class="ln" d="M312 26 C250 40 200 85 170 150 C140 220 140 320 180 380 C205 412 245 420 280 400 C330 370 352 300 352 230 C352 150 338 70 312 26 Z"/>
+<!-- face band and dots -->
+<path class="ln" d="M232 92 C255 160 300 240 336 285 M186 172 C220 230 262 285 300 312"/>
+<g class="dots"><circle class="dot" cx="226" cy="158" r="7"/><circle class="dot" cx="224" cy="190" r="6"/><circle class="dot" cx="252" cy="205" r="7"/><circle class="dot" cx="250" cy="234" r="6"/><circle class="dot" cx="290" cy="243" r="6"/><circle class="dot" cx="295" cy="270" r="7"/></g>
+<!-- flag -->
+<path class="ln" d="M340 100 L404 138 L346 160"/>
+<!-- right arm + hand -->
+<path class="ln" d="M343 212 C356 250 364 300 360 345 M330 260 C340 290 345 320 340 350"/>
+<path class="ln" d="M340 350 C326 360 326 380 338 388 M350 360 L352 390 M362 356 L368 386 M360 345 C374 350 380 362 376 376"/>
+<!-- the hair (his quiff) -->
+<g id="hair"><path class="ln" d="M205 95 C190 110 165 120 140 112 C118 106 96 102 80 92 C68 82 76 68 98 70 C112 72 124 74 130 66 C138 52 160 44 182 44 C206 44 220 58 214 76 C210 86 200 90 205 95 Z M120 88 C132 90 150 92 160 86"/></g>
+</g>
+</g>
+</svg>
+</div>
+<p class="hint" id="hint">Tap the chalk man (sound on)</p>
+</main>
+<script>
+{
+const guy=document.getElementById('guy'),stage=document.getElementById('stage');
+let busy=false,ac=null,voice=null;
+const LINE='Greyson! Get your ass to bed!';
+function pickVoice(){const vs=speechSynthesis.getVoices();voice=vs.find(v=>/en-GB/i.test(v.lang)&&/male|daniel|arthur|george|ryan/i.test(v.name))||vs.find(v=>/en-GB/i.test(v.lang))||vs.find(v=>/^en/i.test(v.lang))||null}
+if('speechSynthesis' in window){pickVoice();speechSynthesis.onvoiceschanged=pickVoice}
+function whoosh(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const len=ac.sampleRate*.35,buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.sin(Math.PI*i/len);const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();f.type='bandpass';f.Q.value=1.2;f.frequency.setValueAtTime(600,ac.currentTime);f.frequency.exponentialRampToValueAtTime(3200,ac.currentTime+.3);g.gain.value=.5;s.buffer=buf;s.connect(f).connect(g).connect(ac.destination);s.start()}catch(e){}}
+function say(){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(LINE);if(voice)u.voice=voice;u.lang=voice?voice.lang:'en-GB';u.rate=1.05;u.pitch=.85;u.volume=1;speechSynthesis.speak(u)}catch(e){}}
+function go(){
+  if(busy)return;busy=true;
+  stage.classList.remove('go','show');void guy.getBoundingClientRect();
+  stage.classList.add('go');
+  setTimeout(whoosh,350);
+  setTimeout(()=>{stage.classList.add('show');say()},800);
+  setTimeout(()=>stage.classList.remove('go'),1700);
+  setTimeout(()=>{stage.classList.remove('show');busy=false},4200);
+}
+guy.addEventListener('click',go);
+guy.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}});
+}
+</script>
+</body></html>
