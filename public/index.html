@@ -596,12 +596,13 @@ if(S.day!==today()){S.day=today();if(S.coins<3)S.coins=3}
 const save=()=>{try{localStorage.setItem('gsarcade',JSON.stringify(S))}catch(e){}};
 const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // ----- server mode (live site) or preview mode (no server) -----
-let API=false,PAY=false,ME=null,GUEST=3,pending=null,okFn=null;
+let API=false,PAY=false,ME=null,GUEST=3,pending=null,okFn=null,OFF=[],GKEY='';
 async function api(path,data){const r=await fetch('/api/'+path,data===undefined?{cache:'no-store'}:{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(data)});let j={};try{j=await r.json()}catch(e){}return{status:r.status,...j}}
 function wallet(){
  if(API){if(ME){$('wal').textContent=ME.unlimited?(ME.admin?'Admin':'Tester')+': unlimited':ME.pass?"G's Pass: unlimited":`${ME.free+ME.coins} play${ME.free+ME.coins===1?'':'s'} left`;$('acct').textContent=ME.nick||ME.email;if(BADGES.length)drawAcctChip()}
   else{$('wal').textContent=`${GUEST} free play${GUEST===1?'':'s'} today`;$('acct').textContent='Sign in'}}
  else $('wal').textContent=S.pass?"G's Pass: unlimited":S.coins+(S.coins===1?' coin':' coins');
+ drawGames();
  const t=totals(),n=t.count;$('bagn').textContent=n;
  $('bagtxt').textContent=n?`Your basket: ${n} tee${n>1?'s':''}, £${(t.goods/100).toFixed(2)}${t.disc?' with your pass discount':''}`:'Your basket is empty.';
  if($('drawer').classList.contains('on'))drawBag();save()}
@@ -624,7 +625,12 @@ async function payBag(){
  const r=await api('basket',{items:S.bag}).catch(()=>({error:'Could not reach the arcade. Try again.'}));
  if(r.url){location.href=r.url;return}
  $('paybag').disabled=false;$('paybag').textContent='Checkout';closeBag();modal('Hmm',r.error||'Something went wrong. Try again.','OK')}
-$('glist').innerHTML=GAMES.map((g,i)=>`<article class="g" style="--c:${g.c};--f:${g.f}"><div class="cover">${g.img?`<img src="${g.img}" alt="${esc(g.name)}" loading="lazy">`:ART[g.art]}<span class="tag">${esc(g.tag)}</span></div><div class="gbody"><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p><div class="grow">${!g.id?'<span class="cost">Pass holders play first</span><a class="btn" href="#passes">Get the pass</a>':`<span class="cost">${g.cost?'1 play':'Always free'}</span>${g.ext?`<a class="btn jjplay" href="${JURL}" target="_blank" rel="noopener">Play ▶</a>`:`<button class="btn" data-play="${i}" type="button">Play ▶</button>`}`}</div></div></article>`).join('');
+function drawGames(){
+ // games an admin switched off are hidden, except for testers and admins (who see them marked)
+ const staff=!!(ME&&ME.unlimited),key=OFF.join()+staff;if(key===GKEY&&$('glist').innerHTML)return;GKEY=key;
+ $('featured').hidden=OFF.includes('jumpy-jumpy')&&!staff;
+ $('glist').innerHTML=GAMES.map((g,i)=>{const off=g.id&&OFF.includes(g.id);if(off&&!staff)return '';return `<article class="g" style="--c:${g.c};--f:${g.f}"><div class="cover">${g.img?`<img src="${g.img}" alt="${esc(g.name)}" loading="lazy">`:ART[g.art]}<span class="tag">${off?'Switched off · staff only':esc(g.tag)}</span></div><div class="gbody"><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p><div class="grow">${!g.id?'<span class="cost">Pass holders play first</span><a class="btn" href="#passes">Get the pass</a>':`<span class="cost">${g.cost?'1 play':'Always free'}</span>${g.ext?`<a class="btn jjplay" href="${JURL}" target="_blank" rel="noopener">Play ▶</a>`:`<button class="btn" data-play="${i}" type="button">Play ▶</button>`}`}</div></div></article>`}).join('')}
+drawGames();
 $('tlist').innerHTML=TEES.map((t,i)=>`<article class="tee"><div class="art" style="background:${({gorilla:'#3a1670',jumpy:'#2a1c4f',crew:'#123a52',vs:'#4a1240',chalk:'#22163f',bear:'#2e2a52',dog:'#123a52',coons:'#4a1240'})[t.id]||'#f3f0f8'}">${t.isNew?'<span class="new">New!</span>':''}<svg viewBox="0 0 300 320" role="img" aria-label="${esc(t.name)} T-shirt"><use href="#tee" color="${t.col}"/>${t.print}</svg></div><div><h3>${esc(t.name)}</h3><p>${esc(t.desc)}</p></div><div class="trow"><select id="sz-${t.id}" aria-label="Size for ${esc(t.name)}">${SIZES.map(s=>`<option>${s}</option>`).join('')}</select><button class="btn" data-tee="${i}" type="button">Add · <span id="pr-${t.id}">£16</span></button></div></article>`).join('');
 const CREW=[{id:'fox',name:'Fox',c:'#7b3ff2',w:1,fact:'The boss. Runs the arcade and guards every coin.'},{id:'cat',name:'Cat',c:'#ff2fa8',w:1,fact:'A Maine Coon. Sworn enemy of sharks.'},{id:'dog',name:'Dog',c:'#22e4ff',fact:'Player 2. Always ready, tail always wagging.'},{id:'bear',name:'Bear',c:'#8d86b8',fact:'Bear Mode is permanently switched on.'},{id:'shark',name:'Shark',c:'#3a1670',w:1,fact:'Big grin, bigger teeth. Does not like cats.'}];
 $('cgrid').innerHTML=CREW.map(c=>`<article class="cc${c.w?' w':''}" style="--c:${c.c}"><svg class="sticker" viewBox="0 0 200 200" aria-hidden="true"><use href="#${c.id}"/></svg><h3>${c.name}</h3><p>${c.fact}</p></article>`).join('');
@@ -669,6 +675,7 @@ async function spend(id,cost){
  const r=await api('play',{game:id});
  if(r.ok){if(r.me)ME=r.me;if(r.guestLeft!=null){GUEST=r.guestLeft;try{localStorage.setItem('gsguest',S.day+':'+GUEST)}catch(e){}}wallet();return true}
  if(r.reason==='guest'){pending=null;modal("Today's free plays are used up","Make a free grown-up account to get 3 free plays every day, or grab coins or a G's Pass.",'Create account',()=>openAuth('up'));return false}
+ if(r.reason==='off'){modal('Taking a break',"This game is switched off for now while it gets some fixes. Check back soon!",'OK');return false}
  if(r.reason==='coins'){if(r.me)ME=r.me;wallet();modal('Out of plays',"You've used today's free plays and your coins. Free plays come back tomorrow, or grab a coin bag or a G's Pass.");return false}
  modal('Hmm',r.error||'Something went wrong. Try again.','OK');return false}
 async function play(i){const g=GAMES[i];if(await spend(g.id,g.cost)){openGame(g.name,'games/'+g.id+'/');startEarning(g.cost?g.id:null)}}
@@ -804,7 +811,7 @@ wallet();
 (async()=>{
  const r=await api('me').catch(()=>null);
  if(!r||r.status!==200||!('me' in r)){loadBadges();return}
- API=true;PAY=!!r.payments;ME=r.me;loadBadges();
+ API=true;PAY=!!r.payments;ME=r.me;OFF=Array.isArray(r.off)?r.off:[];loadBadges();
  try{const g=(localStorage.getItem('gsguest')||'').split(':');if(g[0]===S.day)GUEST=+g[1]}catch(e){}
  $('paynote').textContent=PAY?'Payments are handled securely by Stripe. Passes renew until you cancel, which you can do any time from your account.':"Payments are being switched on. Until then, enjoy your free plays every day.";
  wallet();

@@ -52,6 +52,7 @@ Until both Stripe secrets are set, sign-in and free plays work, and the buy butt
 - gift or take away tickets and coins, and give or remove a free G's Pass
 - set a new password (signs them out everywhere), sign someone out, clear a nickname, or delete an account
 - create accounts directly, for friends who need a login
+- switch games on or off under **Games**. A switched-off game disappears from the arcade for players and its files won't open for them, but testers and admins still see it (marked "Switched off · staff only") so they can try it before it's ready. The list of games the panel knows about is `GAME_NAMES` at the top of `worker/index.js`; add new games there too
 
 Emails in the `ADMIN_EMAILS` secret are always admins and can't be demoted or deleted. Every admin action is listed under "Recent admin activity".
 
@@ -73,5 +74,5 @@ Jumpy Jumpy lives on its own Worker, so the arcade charges a coin when it's open
 ## Adding a game
 
 1. Put its files in `public/games/<game-name>/` (or, if it has its own Worker, just use its address).
-2. Add it to the `GAMES` list near the bottom of `public/index.html`.
+2. Add it to the `GAMES` list near the bottom of `public/index.html`, and to `GAME_NAMES` (plus `PAID_GAMES` or `FREE_GAMES`) in `worker/index.js`.
 3. Push to `main` and Cloudflare deploys it.

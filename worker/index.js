@@ -6,6 +6,9 @@ import BADGES from "../public/badges.json";
 const FREE_PER_DAY = 3;
 const FREE_GAMES = ["bedtime-chalk-guy"];          // play without a coin
 const PAID_GAMES = ["six-elements", "zombie-snipe", "cat-dash", "gone-fishing", "stick-fight", "jumpy-jumpy"];
+// every game an admin can switch on or off in the admin panel (switched-off games only open for testers and admins)
+const GAME_NAMES = { "jumpy-jumpy": "Jumpy Jumpy On Tour", "stick-fight": "Stick Fight", "six-elements": "Six Elements", "zombie-snipe": "Zombie Snipe", "cat-dash": "Chalk Guy Cat Dash", "gone-fishing": "Gone Fishing", "bedtime-chalk-guy": "Bedtime Chalk Guy" };
+const ALL_GAMES = Object.keys(GAME_NAMES);
 const PRODUCTS = {
   coins:      { name: "G's Arcade coin bag (20 coins)", amount: 199, mode: "payment" },
   pass_month: { name: "G's Pass (monthly)",             amount: 399, mode: "subscription", interval: "month" },
@@ -191,6 +194,11 @@ export class Accounts extends DurableObject {
     const u = await this.user(token); if (!u) return false; const v = this.view(u); return v.pass || v.unlimited;
   }
 
+  // ---- games switched on or off by admins ----
+  offGames() { const r = this.one("SELECT v FROM meta WHERE k='off_games'"); try { return r ? JSON.parse(r.v).filter((g) => ALL_GAMES.includes(g)) : []; } catch (e) { return []; } }
+  gamesView() { const off = this.offGames(); return ALL_GAMES.map((id) => ({ id, name: GAME_NAMES[id], on: !off.includes(id) })); }
+  async gameOpen(game, token) { if (!this.offGames().includes(game)) return true; const u = await this.user(token); return !!(u && this.view(u).unlimited); }
+
   // ---- admin panel ----
   async admin(token, op, a = {}) {
     const me = await this.user(token);
@@ -210,7 +218,7 @@ export class Accounts extends DurableObject {
         admins: st("SELECT COUNT(*) AS c FROM users WHERE role='admin'") , passes: st("SELECT COUNT(*) AS c FROM users WHERE sub_status IN ('active','trialing')"),
         comps: st("SELECT COUNT(*) AS c FROM users WHERE comp_pass=1"), grabs: st("SELECT ifnull(SUM(grabs),0) AS c FROM users") };
       const logs = this.sql.exec("SELECT * FROM admin_log ORDER BY at DESC LIMIT 40").toArray();
-      return { users, stats, logs, meEmail: me.email };
+      return { users, stats, logs, meEmail: me.email, games: this.gamesView() };
     }
     if (op === "create") {
       const email = String(a.email || "").trim().toLowerCase(), pw = String(a.password || "");
@@ -222,6 +230,14 @@ export class Accounts extends DurableObject {
       this.sql.exec("INSERT INTO users(email,pw,salt,free_day,created,role) VALUES(?,?,?,?,?,?)", email, h, salt, ukDay(), Date.now(), role);
       log(email, "create", role);
       return { ok: true };
+    }
+    if (op === "games") {
+      const game = String(a.game || "");
+      if (!ALL_GAMES.includes(game)) return { error: "Unknown game." };
+      const off = new Set(this.offGames()); if (a.on) off.delete(game); else off.add(game);
+      this.sql.exec("INSERT INTO meta(k,v) VALUES('off_games',?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", JSON.stringify([...off]));
+      log(GAME_NAMES[game], a.on ? "switch game on" : "switch game off");
+      return { ok: true, games: this.gamesView() };
     }
     const u = this.one("SELECT * FROM users WHERE id=?", parseInt(a.id, 10) || 0);
     if (!u) return { error: "That account doesn't exist any more." };
@@ -332,9 +348,10 @@ export default {
     const db = env.ACCOUNTS.get(env.ACCOUNTS.idFromName("main"));
     const c = cookies(req), token = c.gsid;
 
-    // games: paid games need a play ticket (or a G's Pass); pictures are always allowed
+    // games: switched-off games only open for testers and admins; paid games need a play ticket (or a G's Pass); pictures are always allowed
     if (path.startsWith("/games/")) {
       const game = path.split("/")[2];
+      if (ALL_GAMES.includes(game) && !/\.(jpe?g|png|webp|gif|svg)$/i.test(path) && !(await db.gameOpen(game, token))) return Response.redirect(url.origin + "/#games", 302);
       if (FREE_GAMES.includes(game) || /\.(jpe?g|png|webp|gif|svg)$/i.test(path) || !PAID_GAMES.includes(game)) return env.ASSETS.fetch(req);
       if (await db.checkPlay(c.gplay, game, token)) return env.ASSETS.fetch(req);
       return Response.redirect(url.origin + "/#games", 302);
@@ -349,7 +366,7 @@ export default {
     const payOn = !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 
     try {
-      if (path === "/api/me") return json({ me: await db.me(token), payments: payOn });
+      if (path === "/api/me") return json({ me: await db.me(token), payments: payOn, off: await db.offGames() });
 
       if (path === "/api/signup" || path === "/api/signin") {
         const email = String(body.email || "").trim().toLowerCase(), pw = String(body.password || "");
@@ -366,6 +383,7 @@ export default {
 
       if (path === "/api/play" && req.method === "POST") {
         const game = String(body.game || "");
+        if (ALL_GAMES.includes(game) && !(await db.gameOpen(game, token))) return json({ ok: false, reason: "off" }, 403);
         if (FREE_GAMES.includes(game)) return json({ ok: true });
         if (!PAID_GAMES.includes(game)) return json({ error: "Unknown game" }, 404);
         const r = await db.spend(token, c.gguest);

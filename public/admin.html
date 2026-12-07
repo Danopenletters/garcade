@@ -64,6 +64,14 @@ main{max-width:1200px;margin:0 auto;padding:22px max(4vw,16px) 60px;display:grid
 .danger{border-color:#5a1f33}
 .msg{min-height:1.3em;margin:0;font-weight:600;color:var(--cyan)}
 .msg.err{color:var(--red)}
+.games{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.games>p{margin:0;color:var(--soft);font-size:14px}
+.glist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.gm{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
+.gm b{display:block}.gm span{font-size:13px;color:var(--soft)}.gm.off{border-color:#5a1f33}.gm.off span{color:var(--red)}
+.sw{position:relative;width:58px;height:32px;flex:none;border-radius:999px;border:0;background:#3a2a66;cursor:pointer}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--cyan)}.sw[aria-checked=true]::after{transform:translateX(26px)}
 .gate{max-width:520px;margin:60px auto;text-align:center;background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:30px}
 </style>
 <header><img src="img/gorilla-logo.webp" alt=""><h1>G's Arcade admin</h1><nav><a href="orders.html">Orders</a><a href="/">Back to the arcade</a></nav></header>
@@ -71,6 +79,7 @@ main{max-width:1200px;margin:0 auto;padding:22px max(4vw,16px) 60px;display:grid
 <p class="gate" id="gate">Loading…</p>
 <div id="app" hidden>
 <div class="stats" id="stats"></div>
+<div class="games" style="margin-top:20px"><h3>Games</h3><p>Switch a game off while it isn't ready. Players won't see it or be able to open it. Testers and admins still can, so you can try it out first.</p><div class="glist" id="glist"></div><p class="msg" id="gmsg" role="status"></p></div>
 <div class="bar" style="margin-top:20px"><input type="search" id="q" placeholder="Search by email or nickname" aria-label="Search users"><div class="chips" id="roles"><button type="button" data-r="all" aria-pressed="true">Everyone</button><button type="button" data-r="player" aria-pressed="false">Players</button><button type="button" data-r="tester" aria-pressed="false">Testers</button><button type="button" data-r="admin" aria-pressed="false">Admins</button></div><button class="btn mag" type="button" id="addbtn">Add an account</button></div>
 <div class="list" id="list" style="margin-top:14px"></div>
 <div class="log" style="margin-top:20px"><h3>Recent admin activity</h3><ul id="log"></ul></div>
@@ -101,8 +110,11 @@ async function load(){
  if(r.error){$('gate').textContent=r.error;return}
  $('gate').hidden=true;$('app').hidden=false;USERS=r.users;ME=r.meEmail;
  const s=r.stats;$('stats').innerHTML=[['Accounts',s.users],['Testers',s.testers],['Admins',s.admins],['Paying for a pass',s.passes],['Free passes',s.comps],['Egg grabs',s.grabs]].map(([l,n])=>`<div><b>${esc(n)}</b>${l}</div>`).join('');
- $('log').innerHTML=r.logs.length?r.logs.map(l=>`<li>${esc(new Date(l.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · <b>${esc(l.admin)}</b> ${esc(l.action)}${l.detail?' ('+esc(l.detail)+')':''} for <b>${esc(l.target)}</b></li>`).join(''):'<li>Nothing yet.</li>';
+ $('log').innerHTML=r.logs.length?r.logs.map(l=>`<li>${esc(new Date(l.at).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}))} · <b>${esc(l.admin)}</b> ${l.action.startsWith('switch game')?`switched <b>${esc(l.target)}</b> ${l.action.endsWith('on')?'on':'off'}`:`${esc(l.action)}${l.detail?' ('+esc(l.detail)+')':''} for <b>${esc(l.target)}</b>`}</li>`).join(''):'<li>Nothing yet.</li>';
+ drawGames(r.games||[]);
  draw();if(OPEN)openUser(OPEN,true)}
+function drawGames(gs){
+ $('glist').innerHTML=gs.map(g=>`<div class="gm${g.on?'':' off'}"><div><b>${esc(g.name)}</b><span>${g.on?'On for everyone':'Off: staff only'}</span></div><button class="sw" type="button" role="switch" aria-checked="${g.on}" aria-label="${esc(g.name)} switched on" data-game="${esc(g.id)}"></button></div>`).join('')}
 function draw(){
  const list=USERS.filter(u=>R==='all'||u.role===R);
  $('list').innerHTML=list.length?list.map(u=>`<div class="u"><div class="who"><b>${esc(u.email)}</b><span>${u.nick?esc(u.nick)+' · ':''}joined ${esc(when(u.created))} · seen ${esc(ago(u.lastSeen))}</span></div>
@@ -125,6 +137,13 @@ function openUser(id,keep){
 <div class="row"><button class="btn ghost" type="button" data-act="signout">Sign out everywhere</button>${u.nick?'<button class="btn ghost" type="button" data-act="nick">Clear nickname</button>':''}</div></div>
 ${u.owner||self?'':`<div class="box danger"><h3>Delete account</h3><p>Removes the account, its badges, tickets and coins for good. Orders already paid stay on the orders page.</p><div class="row"><button class="btn red" type="button" data-act="delete" id="delbtn">Delete account</button></div></div>`}`;
  $('drawer').classList.add('on');if(!keep)$('panel').querySelector('[data-close]').focus()}
+async function toggleGame(b){
+ const on=b.getAttribute('aria-checked')!=='true';b.disabled=true;
+ const r=await call('games',{game:b.dataset.game,on});b.disabled=false;
+ if(r.error){$('gmsg').className='msg err';$('gmsg').textContent=r.error;return}
+ const name=(r.games.find(g=>g.id===b.dataset.game)||{}).name||'Game';
+ $('gmsg').className='msg';$('gmsg').textContent=`${name} is now ${on?'on for everyone':'off. Only testers and admins can play it'}.`;
+ load()}
 function closeD(){$('drawer').classList.remove('on');$('adddrawer').classList.remove('on');OPEN=null}
 let delArmed=false;
 async function act(op,b){
@@ -143,6 +162,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(t.dataset.open)openUser(+t.dataset.open);
  if(t.hasAttribute('data-close'))closeD();
  if(t.dataset.act)act(t.dataset.act,t);
+ if(t.dataset.game)toggleGame(t);
  if(t.dataset.r){R=t.dataset.r;document.querySelectorAll('#roles button').forEach(x=>x.setAttribute('aria-pressed',x===t));draw()}});
 $('drawer').onclick=e=>{if(e.target.id==='drawer')closeD()};$('adddrawer').onclick=e=>{if(e.target.id==='adddrawer')closeD()};
 addEventListener('keydown',e=>{if(e.key==='Escape')closeD()});
