@@ -46,41 +46,57 @@ function playerSkin() { return skinOf(S.eq.color, S.eq.face, S.eq.theme); }
 
 /* ---------- overlays ---------- */
 const $ = id => document.getElementById(id);
-const OVS = ['title', 'map', 'shop', 'result', 'pause'];
+const OVS = ['title', 'map', 'story', 'shop', 'result', 'pause'];
 let cur = 'title', backTo = 'title';
 function show(id) {
   for (const o of OVS) $(o).classList.toggle('on', o === id);
   cur = id;
-  if (id === 'title' || id === 'map') { G.scene = 'title'; MUS.on = false; }
+  if (id === 'title' || id === 'map' || id === 'story') { G.scene = 'title'; MUS.on = false; }
   document.querySelectorAll('.coins').forEach(e => e.textContent = S.coins);
   const playing = !id;
   $('hud').classList.toggle('on', playing);
-  $('bsuper').hidden = !G.touch; document.body.classList.toggle('playing', playing);
+  const beast = playing && G.mode === 'beast';
+  $('bsuper').hidden = !G.touch || beast; document.body.classList.toggle('playing', playing && !beast); document.body.classList.toggle('beasting', beast); document.body.classList.toggle('touch', !!G.touch);
+  if (id === 'story') buildStory();
   if (id === 'map') buildMap(); if (id === 'shop') buildShop(); if (id === 'title') buildTitle();
   if (playing) cv.focus();
 }
 function go(where, from) {
   sfx('click');
-  if (where === 'play') { if (!S.tut) play(0); else show('map'); }
-  else if (where === 'endless') play(-1);
+  if (where === 'play') { G.mode = 'level'; if (!S.tut) play(0); else show('map'); }
+  else if (where === 'endless') { G.mode = 'endless'; play(-1); }
   else if (where === 'shop') { backTo = from || 'title'; show('shop'); }
   else if (where === 'back') { show(backTo); if (backTo === 'result') G.scene = 'result'; }
   else show(where);
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) go(b.dataset.go, cur); });
 function play(i) { startRun(i < 0 ? 'endless' : 'level', Math.max(0, i)); show(null); }
+function playBeast(i) { G.mode = 'beast'; startBeast(i); show(null); BI.left = BI.right = BI.down = BI.atk = BI.jmp = 0; }
+function buildStory() {
+  const box = $('stagel'); box.innerHTML = ''; S.bst = S.bst || [];
+  STAGES.forEach((St, i) => {
+    const open = i === 0 || (S.bst[i - 1] || 0) > 0, st = S.bst[i] || 0;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'sg' + (open ? '' : ' lock');
+    const c = document.createElement('canvas'); c.width = 320; c.height = 240; b.appendChild(c);
+    const bossName = { thorn: 'Thornback', croc: 'Croc King', scorp: 'Scorpion Queen', jack: 'Jack' }[St.boss];
+    b.insertAdjacentHTML('beforeend', `<span class="st">${open ? [0, 1, 2].map(k => `<i class="${k < st ? 'on' : ''}">★</i>`).join('') : '🔒'}</span><b>${i + 1}. ${St.title}</b><small>Become a ${BEASTS[St.beast].name.toLowerCase()} · Boss: ${bossName}</small>`);
+    const og = g, os = SAT; g = c.getContext('2d'); SAT = 1; g.save(); g.scale(320 / W * 1.6, 240 / H * 1.15); g.translate(-W * .2, -40); try { THEMES[St.theme].draw(i * 300); } catch (e) { } g.restore(); g.save(); g.translate(160, 225); g.scale(1.15, 1.15); try { drawBeast({ form: St.beast, x: 0, y: 0, dir: 1, scale: 1, pose: pose(STAND), mood: 'angry', mouth: .6 }); } catch (e) { console.warn(e); } g.restore(); g = og; SAT = os;
+    if (open) b.onclick = () => { sfx('click'); playBeast(i); };
+    box.appendChild(b);
+  });
+}
 $('bsound').onclick = () => { S.sound = S.sound ? 0 : 1; AU.on = !!S.sound; ac(); save(); buildTitle(); sfx('click'); };
 $('bpause').onclick = () => pause(true);
 $('presume').onclick = () => pause(false);
-$('pquit').onclick = () => { S.coins += G.runCoins; G.runCoins = 0; save(); G.paused = false; show('map'); };
+$('pquit').onclick = () => { S.coins += G.runCoins; G.runCoins = 0; save(); G.paused = false; show(G.mode === 'beast' ? 'story' : 'map'); };
 $('bsuper').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); ac(); superMove(); });
-function pause(on) { if (G.scene !== 'play' || G.ended) return; G.paused = on; MUS.on = !on; show(on ? 'pause' : null); }
+function pause(on) { if ((G.scene !== 'play' && G.scene !== 'beast') || G.ended) return; G.paused = on; MUS.on = !on; show(on ? 'pause' : null); }
 onKey = e => {
-  if (e.code === 'Escape' || e.code === 'KeyP') { if (G.scene === 'play' && !G.ended) { e.preventDefault(); pause(!G.paused); } else if (cur === 'shop') go('back'); }
+  if (e.code === 'Escape' || e.code === 'KeyP') { if ((G.scene === 'play' || G.scene === 'beast') && !G.ended) { e.preventDefault(); pause(!G.paused); } else if (cur === 'shop') go('back'); }
 };
 addEventListener('touchstart', () => { if (!G.touch) { G.touch = true; if (cur === null) $('bsuper').hidden = false; } }, { passive: true });
 if (matchMedia('(pointer:coarse)').matches) G.touch = true;
-addEventListener('visibilitychange', () => { if (document.hidden && G.scene === 'play' && !G.paused && !G.ended) pause(true); });
+addEventListener('visibilitychange', () => { if (document.hidden && (G.scene === 'play' || G.scene === 'beast') && !G.paused && !G.ended) pause(true); });
 
 /* ---------- title ---------- */
 function buildTitle() {
@@ -187,6 +203,7 @@ let last = performance.now(), bsReady = null;
 function frame(now) {
   const dt = Math.min(.033, (now - last) / 1000); last = now; T += dt;
   if (G.scene === 'play' && !G.paused) step(dt);
+  else if (G.scene === 'beast' && !G.paused) beastStep(dt);
   if (G.touch && G.player) { const r = G.scene === 'play' && G.player.superM >= 100 && !G.ended; if (r !== bsReady) { bsReady = r; $('bsuper').classList.toggle('ready', r); } }
   music();
   render(dt);

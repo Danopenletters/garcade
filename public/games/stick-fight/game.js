@@ -117,7 +117,7 @@ const G = { scene: 'title', paused: false, enemies: [], bolts: [], parts: [], fx
 function addP(o) { G.parts.push(Object.assign({ vx: 0, vy: 0, life: .6, max: .6, size: 4, grav: 0, type: 'dot', col: '#fff', rot: 0, vr: 0 }, o)); }
 function burst(x, y, n, c, spd = 300, size = 4, life = .5, grav = 700, type = 'dot') { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = rnd(.3, 1) * spd, l = life * rnd(.6, 1.2); addP({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - spd * .3, life: l, max: l, size: size * rnd(.6, 1.3), col: Array.isArray(c) ? pick(c) : c, grav, type, rot: rnd(0, 6), vr: rnd(-10, 10) }); } }
 function dust(x, n = 8) { for (let i = 0; i < n; i++) { const l = rnd(.3, .6); addP({ x: x + rnd(-24, 24), y: GY - 4, vx: rnd(-180, 180), vy: rnd(-100, -20), life: l, max: l, size: rnd(6, 12), col: 'rgba(230,230,240,.55)', type: 'puff' }); } }
-function word(x, y, t, c = '#ffd23f', sz = 40) { G.parts.push({ type: 'word', x, y, t, col: c, sz, life: .85, max: .85, vx: 0, vy: -70, grav: 0, rot: rnd(-.1, .1), vr: 0 }); }
+function word(x, y, t, c = '#ffd23f', sz = 40) { if (G.mode === 'beast' && typeof BS !== 'undefined' && BS) { const hw = VWW() / 2 - t.length * sz * .36 - 20; x = clamp(x, BS.cam - Math.max(0, hw), BS.cam + Math.max(0, hw)); y = Math.max(y, 150); } G.parts.push({ type: 'word', x, y, t, col: c, sz, life: .85, max: .85, vx: 0, vy: -70, grav: 0, rot: rnd(-.1, .1), vr: 0 }); }
 function banner(text, c = '#ffd23f', t = 1.6, sub) { G.banner = { text, col: c, t, max: t, sub }; }
 function splat(x, y, wall) {
   const c = pick(RAIN), blobs = []; const n = 5 + (Math.random() * 5 | 0);
@@ -495,7 +495,8 @@ function render(dt) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#07040f'; g.fillRect(0, 0, cv.width, cv.height);
   g.setTransform(DPR * SC, 0, 0, DPR * SC, DPR * OX, DPR * OY);
   g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
-  if (G.scene === 'play' || G.scene === 'result') drawWorld(dt); else drawMenu(dt);
+  if (G.mode === 'beast' && BS && (G.scene === 'beast' || G.scene === 'result')) drawBeastWorld(dt);
+  else if (G.scene === 'play' || G.scene === 'result') drawWorld(dt); else drawMenu(dt);
   g.restore();
 }
 function drawWorld(dt) {
