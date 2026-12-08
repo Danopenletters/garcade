@@ -295,7 +295,7 @@ function updEnemy(e, dt) {
   if (e.dead) {
     e.t += dt; e.vy += 2600 * gm * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.rot += e.spin * dt;
     if (Math.abs(e.vx) > 600 && e.t < .7) for (const o of G.enemies) if (o !== e && !o.dead && !o.boss && Math.abs(o.x - e.x) < 46 * o.scale && Math.abs(o.y - e.y) < 110) { const c = (e.chain || 0) + 1; if (o.kind === 'brute' && o.hp > 1) hitEnemy(o, 1, sign(e.vx)); else kill(o, sign(e.vx), { chain: c }); }
-    if (e.y >= GY && e.vy > 0) { e.y = GY; e.bounce++; if (e.bounce === 1) { dust(e.x, 6); G.shake = Math.max(G.shake, 4); } e.vy *= -.32; e.vx *= .45; e.spin *= .4; if (e.bounce > 2) { e.vy = 0; e.vx *= .5; } }
+    if (e.y >= GY && e.vy > 0) { e.y = GY; e.bounce++; if (e.bounce === 1) { dust(e.x, 6); G.shake = Math.max(G.shake, 4); } e.vy *= -.25; e.vx *= .45; e.spin = 0; e.rot = 0; if (e.bounce > 1) { e.vy = 0; e.vx *= .5; } }
     if (e.t > 1.1) e.alpha -= dt * 3;
     return;
   }
@@ -511,7 +511,7 @@ function drawWorld(dt) {
   g.globalAlpha = 1;
   // reach markers on the ground
   if (p && !G.ended) { const R = reach(); g.fillStyle = 'rgba(255,255,255,.22)'; for (const s of [-1, 1]) { g.fillRect(p.x + s * R - 2, GY + 6, 4, 18); g.fillRect(p.x + s * R - (s > 0 ? 18 : -2), GY + 22, 16, 3); } }
-  for (const e of G.enemies) if (e.dead) { e.pose = pose(e.bounce > 2 ? DOWN : FLAIL); if (e.bounce > 2) e.rot = lerp(e.rot, 0, .2); drawFig(e); }
+  for (const e of G.enemies) if (e.dead) { e.pose = pose(e.bounce >= 1 ? DOWN : FLAIL); drawFig(e); }
   for (const e of G.enemies) if (!e.dead) drawEnemy(e);
   if (p) {
     for (const gh of p.ghosts) drawFig({ x: gh.x, y: gh.y, dir: gh.dir, pose: gh.pose, scale: 1 }, { ghost: 'rgba(255,255,255,1)', alpha: gh.life * 2.2 });

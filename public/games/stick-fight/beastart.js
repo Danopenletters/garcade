@@ -10,14 +10,20 @@ const BEASTS = {
 function capsule(a, b, ra, rb, o) {
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
   g.moveTo(a[0] + nx * (ra + o), a[1] + ny * (ra + o)); g.lineTo(b[0] + nx * (rb + o), b[1] + ny * (rb + o)); g.lineTo(b[0] - nx * (rb + o), b[1] - ny * (rb + o)); g.lineTo(a[0] - nx * (ra + o), a[1] - ny * (ra + o)); g.closePath();
-  g.moveTo(a[0] + ra + o, a[1]); g.arc(a[0], a[1], ra + o, 0, 7); g.moveTo(b[0] + rb + o, b[1]); g.arc(b[0], b[1], rb + o, 0, 7);
+  // fill each piece on its own: overlapping pieces in one path can cancel out and leave seams
+  g.fill(); g.beginPath(); g.arc(a[0], a[1], ra + o, 0, 7); g.fill(); g.beginPath(); g.arc(b[0], b[1], rb + o, 0, 7);
 }
-function limb(a, b, ra, rb, c, line, hl = .24) {
+function limb(a, b, ra, rb, c, line, hl = .2) {
   g.fillStyle = line; g.beginPath(); capsule(a, b, ra, rb, 3.4); g.fill();
   g.fillStyle = c; g.beginPath(); capsule(a, b, ra, rb, 0); g.fill();
   const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L;
-  g.strokeStyle = `rgba(255,255,255,${hl})`; g.lineCap = 'round'; g.lineWidth = Math.min(ra, rb) * .5; g.beginPath(); g.moveTo(a[0] + nx * ra * .45, a[1] + ny * ra * .45); g.lineTo(b[0] + nx * rb * .45, b[1] + ny * rb * .45); g.stroke();
-  g.strokeStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.moveTo(a[0] - nx * ra * .5, a[1] - ny * ra * .5); g.lineTo(b[0] - nx * rb * .5, b[1] - ny * rb * .5); g.stroke();
+
+}
+// a whole arm or leg drawn as one smooth shape: outline pass for every segment first, then the fill, so joints never show
+function chain(pts, rs, c, line, hl = .2) {
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let pass = 0; pass < 2; pass++) for (let i = 0; i < pts.length - 1; i++) { g.fillStyle = pass ? c : line; g.beginPath(); capsule(pts[i], pts[i + 1], rs[i], rs[i + 1], pass ? 0 : 3.4); g.fill(); }
+
 }
 function blob(x, y, r, c, line) { g.fillStyle = line; g.beginPath(); g.arc(x, y, r + 3.4, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
 function oval(x, y, rx, ry, c, rot = 0) { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fill(); }
@@ -43,23 +49,24 @@ function drawBeast(f) {
   const E1 = seg(sh, p.fa[0] + ln, 26), H1 = seg(E1, p.fa[1] + ln, 25), E2 = seg(sh, p.ba[0] + ln, 26), H2 = seg(E2, p.ba[1] + ln, 25);
   const ang = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]);
   beastTail(f, B, d);
-  limb(sh, E2, 11 * B.bulk, 9 * B.bulk, B.dark, L); limb(E2, H2, 9 * B.bulk, 8, B.dark, L); blob(H2[0], H2[1], 8, B.dark, L); claws(H2, ang(E2, H2), B.claw, L);
-  limb([0, 0], K2, 14 * B.bulk, 10 * B.bulk, B.dark, L); limb(K2, F2, 10, 7.5, B.dark, L); beastFoot(F2, d, B, B.dark);
+  const k = B.bulk;
+  claws(H2, ang(E2, H2), B.claw, L); chain([sh, E2, H2], [11 * k, 9 * k, 8.5], B.dark, L, .1);
+  beastFoot(F2, d, B, B.dark); chain([[0, 0], K2, F2], [14 * k, 10 * k, 7.5], B.dark, L, .1);
   // torso with belly and back details
-  const k = B.bulk; limb([0, 0], neck, 18 * k, 26 * k, B.fur, L, .3);
+  limb([0, 0], neck, 18 * k, 26 * k, B.fur, L, .25);
   const mid = [ux * 24, uy * 24];
   g.save(); g.translate(mid[0] + fx * 9, mid[1] + fy * 9); g.rotate(ln * d); g.fillStyle = B.belly; g.beginPath(); g.ellipse(0, 0, 10 * B.bulk, 20, 0, 0, 7); g.fill();
   g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 2; for (let i = -1; i <= 1; i++) { g.beginPath(); g.moveTo(-7, i * 9); g.lineTo(7, i * 9); g.stroke(); } g.restore();
   if (f.form === 'shark') { const b1 = [mid[0] + ux * 10 - fx * 18, mid[1] + uy * 10 - fy * 18], b2 = [mid[0] - ux * 12 - fx * 18, mid[1] - uy * 12 - fy * 18], tip = [mid[0] + ux * 6 - fx * 52, mid[1] + uy * 6 - fy * 52]; g.fillStyle = L; g.beginPath(); g.moveTo(b1[0], b1[1]); g.quadraticCurveTo(tip[0] + ux * 20, tip[1] + uy * 20, tip[0], tip[1]); g.lineTo(b2[0], b2[1]); g.closePath(); g.lineWidth = 7; g.strokeStyle = L; g.stroke(); g.fillStyle = B.dark; g.fill(); }
   if (f.form === 'lizard') for (let i = 0; i < 4; i++) { const t = .2 + i * .22, bx = ux * 47 * t - fx * 22, by = uy * 47 * t - fy * 22; g.fillStyle = B.dark; g.beginPath(); g.moveTo(bx + ux * 6, by + uy * 6); g.lineTo(bx - fx * 12, by - fy * 12); g.lineTo(bx - ux * 6, by - uy * 6); g.fill(); }
-  limb([0, 0], K1, 15 * k, 10.5 * k, B.fur, L); limb(K1, F1, 10.5, 8, B.fur, L); beastFoot(F1, d, B, B.fur);
+  beastFoot(F1, d, B, B.fur); chain([[0, 0], K1, F1], [15 * k, 10.5 * k, 8], B.fur, L);
   beastHead(f, B, hd, d, ln);
-  limb(sh, E1, 12.5 * k, 10 * k, B.fur, L); limb(E1, H1, 10 * k, 8.5, B.fur, L); blob(H1[0], H1[1], 9, B.fur, L); claws(H1, ang(E1, H1), B.claw, L, 3, 11);
+  claws(H1, ang(E1, H1), B.claw, L, 3, 11); chain([sh, E1, H1], [12.5 * k, 10 * k, 9], B.fur, L);
   g.filter = 'none'; g.restore();
   const Wp = pt => [f.x + pt[0] * s, f.y + (pt[1] - hy) * s];
   return { hand: Wp(H1), foot: Wp(F1), head: Wp(hd), mouth: Wp([hd[0] + fx * 26, hd[1] + fy * 26]) };
 }
-function beastFoot(F, d, B, c) { g.fillStyle = B.line; g.beginPath(); g.ellipse(F[0] + d * 7, F[1] + 1, 15, 8.5, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(F[0] + d * 7, F[1] + 1, 12, 6, 0, 0, 7); g.fill(); claws([F[0] + d * 14, F[1] + 3], d > 0 ? 0 : Math.PI, B.claw, B.line, 3, 7); }
+function beastFoot(F, d, B, c) { claws([F[0] + d * 16, F[1] + 3], d > 0 ? 0 : Math.PI, B.claw, B.line, 3, 7); g.fillStyle = B.line; g.beginPath(); g.ellipse(F[0] + d * 8, F[1] + 2, 16.5, 9.5, 0, 0, 7); g.fill(); g.fillStyle = c; g.beginPath(); g.ellipse(F[0] + d * 8, F[1] + 2, 13, 6.5, 0, 0, 7); g.fill(); }
 function beastTail(f, B, d) {
   const L = B.line, sw = Math.sin(T * 4 + (f.x || 0) * .01);
   if (f.form === 'bear') blob(-d * 16, -4, 8, B.dark, L);
@@ -113,7 +120,7 @@ function drawThornback(b) {
   g.save(); g.translate(b.x, b.y); g.scale(b.dir, 1);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(10, 6, 250, 26, 0, 0, 7); g.fill();
   bossFlash(b);
-  const leg = (x, o, far) => { const sw = Math.sin(ph + o) * .45, hip = [x, -150], knee = [x + Math.sin(sw) * 40, -78], foot = [x + Math.sin(sw) * 20 - 6, -6]; const c = far ? '#3a2412' : '#5a3a22'; limb(hip, knee, 30, 22, c, '#140804', .15); limb(knee, foot, 22, 17, c, '#140804', .15); g.fillStyle = '#1a1210'; g.beginPath(); g.ellipse(foot[0] + 6, foot[1] + 2, 26, 12, 0, 0, 7); g.fill(); };
+  const leg = (x, o, far) => { const sw = Math.sin(ph + o) * .45, hip = [x, -150], knee = [x + Math.sin(sw) * 40, -78], foot = [x + Math.sin(sw) * 20 - 6, -6]; const c = far ? '#3a2412' : '#5a3a22'; chain([hip, knee, foot], [30, 22, 17], c, '#140804', .12); g.fillStyle = '#1a1210'; g.beginPath(); g.ellipse(foot[0] + 6, foot[1] + 2, 26, 12, 0, 0, 7); g.fill(); };
   leg(-110, 0, 1); leg(110, Math.PI, 1);
   const gr = g.createLinearGradient(0, -280, 0, -80); gr.addColorStop(0, '#7a5030'); gr.addColorStop(1, '#2e1c0e');
   g.fillStyle = '#140804'; g.beginPath(); g.ellipse(-10, -175, 186, 110, 0, 0, 7); g.fill();
@@ -146,7 +153,7 @@ function drawCroc(b) {
   // tail
   let prev = [-200, -80];
   for (let k = 1; k <= 9; k++) { const a = tail * (k / 9), pt = [-200 - k * 34 * Math.cos(a), -80 + k * 6 - k * 34 * Math.sin(a) * .5 + Math.sin(T * 3 + k * .6) * 4]; limb(prev, pt, 48 - k * 4.5, 44 - k * 4.6, '#3e7a3a', '#0a2008', .12); if (k % 2) { g.fillStyle = '#244a22'; g.beginPath(); g.moveTo(pt[0] - 10, pt[1] - (44 - k * 4.6)); g.lineTo(pt[0], pt[1] - (60 - k * 5)); g.lineTo(pt[0] + 10, pt[1] - (44 - k * 4.6)); g.fill(); } prev = pt; }
-  const leg = (x, o, far) => { const sw = Math.sin(ph + o) * .5, hip = [x, -80], knee = [x + 26 + Math.sin(sw) * 26, -38], foot = [x + 20 + Math.sin(sw) * 30, -4]; const c = far ? '#2a5a2a' : '#3e7a3a'; limb(hip, knee, 26, 20, c, '#0a2008', .12); limb(knee, foot, 20, 15, c, '#0a2008', .12); claws([foot[0] + 10, foot[1]], 0, '#e8e0c0', '#0a2008', 3, 12); };
+  const leg = (x, o, far) => { const sw = Math.sin(ph + o) * .5, hip = [x, -80], knee = [x + 26 + Math.sin(sw) * 26, -38], foot = [x + 20 + Math.sin(sw) * 30, -4]; const c = far ? '#2a5a2a' : '#3e7a3a'; chain([hip, knee, foot], [26, 20, 15], c, '#0a2008', .12); claws([foot[0] + 10, foot[1]], 0, '#e8e0c0', '#0a2008', 3, 12); };
   leg(-130, 0, 1); leg(120, Math.PI, 1);
   g.fillStyle = '#0a2008'; g.beginPath(); g.ellipse(0, -95, 238, 72, 0, 0, 7); g.fill();
   const bg = g.createLinearGradient(0, -165, 0, -25); bg.addColorStop(0, '#5a9a4a'); bg.addColorStop(.55, '#2f6a32'); bg.addColorStop(1, '#1a3a1c'); g.fillStyle = bg; g.beginPath(); g.ellipse(0, -95, 230, 64, 0, 0, 7); g.fill();
@@ -176,7 +183,7 @@ function drawScorpion(b) {
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(0, 6, 260, 24, 0, 0, 7); g.fill();
   bossFlash(b);
   const LN = '#1a0410';
-  const legs = far => { for (let i = 0; i < 4; i++) { const x = -70 + i * 55, o = i * 1.3 + (far ? Math.PI : 0), sw = Math.sin(ph + o) * 14, sp = (i - 1.5) * 34; const a = [x, -110], k = [x + sp * .8 + sw, -168 - (far ? 10 : 0)], f = [x + sp * 1.9 + sw * 1.6, -2]; const c = far ? '#4a1028' : '#7a1e40'; limb(a, k, 11, 9, c, LN, .12); limb(k, f, 9, 5, c, LN, .12); } };
+  const legs = far => { for (let i = 0; i < 4; i++) { const x = -70 + i * 55, o = i * 1.3 + (far ? Math.PI : 0), sw = Math.sin(ph + o) * 14, sp = (i - 1.5) * 34; const a = [x, -110], k = [x + sp * .8 + sw, -168 - (far ? 10 : 0)], f = [x + sp * 1.9 + sw * 1.6, -2]; const c = far ? '#4a1028' : '#7a1e40'; chain([a, k, f], [11, 9, 5], c, LN, .1); } };
   legs(1);
   // tail
   const tip = b.tipX !== undefined ? [b.tipX, b.tipY] : [110 + Math.sin(T * 2) * 10, -360];
@@ -194,7 +201,7 @@ function drawScorpion(b) {
   for (let i = 0; i < 5; i++) { const x = 130 + (i % 3) * 12, y = -142 + (i > 2 ? 14 : 0); const eg = g.createRadialGradient(x, y, 1, x, y, 10); eg.addColorStop(0, 'rgba(255,60,60,1)'); eg.addColorStop(1, 'rgba(255,60,60,0)'); g.fillStyle = eg; g.beginPath(); g.arc(x, y, 10, 0, 7); g.fill(); oval(x, y, 3.5, 3.5, b.dizzy > 0 ? '#fff' : '#ffeeee'); }
   legs(0);
   // pincers
-  const pincer = (oy, far) => { const sh = [140, -110 + oy], el = [210, -160 + oy], cl0 = [270 + cl * 40, -140 + oy + cl * 10]; const c = far ? '#5a1430' : '#8a2a4a'; limb(sh, el, 18, 16, c, LN, .15); limb(el, cl0, 16, 22, c, LN, .15); g.save(); g.translate(cl0[0], cl0[1]); const op = .5 - cl * .45; g.rotate(-op); g.fillStyle = LN; g.beginPath(); g.moveTo(0, -18); g.quadraticCurveTo(60, -40, 86, -4); g.quadraticCurveTo(50, -10, 0, 4); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(2, -14); g.quadraticCurveTo(58, -34, 78, -6); g.quadraticCurveTo(46, -10, 2, 2); g.closePath(); g.fill(); g.rotate(op * 2); g.fillStyle = LN; g.beginPath(); g.moveTo(0, 18); g.quadraticCurveTo(50, 34, 70, 6); g.quadraticCurveTo(40, 10, 0, -2); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(2, 14); g.quadraticCurveTo(46, 28, 62, 6); g.quadraticCurveTo(38, 8, 2, 0); g.closePath(); g.fill(); g.restore(); };
+  const pincer = (oy, far) => { const sh = [140, -110 + oy], el = [210, -160 + oy], cl0 = [270 + cl * 40, -140 + oy + cl * 10]; const c = far ? '#5a1430' : '#8a2a4a'; chain([sh, el, cl0], [18, 16, 22], c, LN, .12); g.save(); g.translate(cl0[0], cl0[1]); const op = .5 - cl * .45; g.rotate(-op); g.fillStyle = LN; g.beginPath(); g.moveTo(0, -18); g.quadraticCurveTo(60, -40, 86, -4); g.quadraticCurveTo(50, -10, 0, 4); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(2, -14); g.quadraticCurveTo(58, -34, 78, -6); g.quadraticCurveTo(46, -10, 2, 2); g.closePath(); g.fill(); g.rotate(op * 2); g.fillStyle = LN; g.beginPath(); g.moveTo(0, 18); g.quadraticCurveTo(50, 34, 70, 6); g.quadraticCurveTo(40, 10, 0, -2); g.closePath(); g.fill(); g.fillStyle = c; g.beginPath(); g.moveTo(2, 14); g.quadraticCurveTo(46, 28, 62, 6); g.quadraticCurveTo(38, 8, 2, 0); g.closePath(); g.fill(); g.restore(); };
   pincer(-24, 1); pincer(6, 0);
   g.filter = 'none'; g.restore();
 }

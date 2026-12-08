@@ -15,6 +15,13 @@ const FORMS = {
   lion: { speed: 370, jump: 1020, scale: 1.25, armor: .6, dmg: 1.9 },
   shark: { speed: 335, jump: 960, scale: 1.25, armor: .55, dmg: 2 }
 };
+const NEWMOVE = {
+  bear: ['', 'Attack x3: MAUL!', 'NEW MOVE: Jump + Attack = GROUND POUND', 'NEW MOVE: Down + Attack = BEAR HUG'],
+  lizard: ['', 'Attack x3: TONGUE LASH! · You can DOUBLE JUMP', 'NEW MOVE: Jump + Attack = TAIL SPIN', 'NEW MOVE: Down + Attack = LONG TONGUE'],
+  lion: ['', 'Attack x3: POUNCE!', 'NEW MOVE: Jump + Attack = DIVING POUNCE', 'NEW MOVE: Down + Attack = ROAR'],
+  shark: ['', 'Attack x3: TAIL SLAP!', 'NEW MOVE: Jump + Attack = DIVE UNDER THE ICE', 'NEW MOVE: Down + Attack = DIVE FROM THE GROUND']
+};
+const LV_SCALE = [0, .82, .94, 1.08], LV_DMG = [0, .72, .9, 1.1], LV_ARM = [0, .6, .85, 1];
 const HELP = {
   human: 'Attack x3 for a combo · Jump + Attack: KICK SLAM · Down + Attack: SWEEP',
   bear: 'Attack x3: MAUL · Jump + Attack: GROUND POUND · Down + Attack: BEAR HUG',
@@ -75,12 +82,13 @@ function startBeast(si) {
   Object.assign(G, { scene: 'beast', mode: 'beast', parts: [], fx: [], decals: [], coinFx: [], combo: 0, maxCombo: 0, runCoins: 0, shownCoins: 0, banner: null, shake: 0, hitStop: 0, flashW: 0, flashR: 0, paused: false, ended: null });
   SAT = 0; BS.satT = 0;
   MUS.on = true; MUS.hype = false;
-  banner(St.title.toUpperCase(), '#ffffff', 2.4, 'Beat the glowing orb carriers. 3 orbs = ' + BEASTS[St.beast].name + ' POWER!');
+  banner(St.title.toUpperCase(), '#ffffff', 2.4, 'Clear each zone to win a power orb. Every orb makes you a stronger ' + BEASTS[St.beast].name + '!');
 }
-function mkBeastPlayer() { return { x: 0, y: GY, vx: 0, vy: 0, dir: 1, onGround: true, surf: null, hp: 100, maxHp: 100, form: 'human', orbs: 0, state: 'idle', t: 0, atk: null, combo: 0, comboT: 0, inv: 1, jumps: 0, dropT: 0, pose: pose(STAND), mood: '', blinkT: 2, scale: 1, flash: 0, mouth: 0, skin: playerSkin(), alpha: 1 }; }
+function mkBeastPlayer() { return { lvl: 0, x: 0, y: GY, vx: 0, vy: 0, dir: 1, onGround: true, surf: null, hp: 100, maxHp: 100, form: 'human', orbs: 0, state: 'idle', t: 0, atk: null, combo: 0, comboT: 0, inv: 1, jumps: 0, dropT: 0, pose: pose(STAND), mood: '', blinkT: 2, scale: 1, flash: 0, mouth: 0, skin: playerSkin(), alpha: 1 }; }
 function formOf(p) { return FORMS[p.form]; }
-function pScale(p) { return p.form === 'human' ? 1 + p.orbs * .1 : FORMS[p.form].scale; }
-function pDmg(p) { return p.form === 'human' ? 1 + p.orbs * .35 : FORMS[p.form].dmg; }
+function pScale(p) { return p.form === 'human' ? 1 : FORMS[p.form].scale * LV_SCALE[p.lvl]; }
+function pDmg(p) { return p.form === 'human' ? 1 : FORMS[p.form].dmg * LV_DMG[p.lvl]; }
+function pArmor(p) { return p.form === 'human' ? 1 : 1 - (1 - FORMS[p.form].armor) * LV_ARM[p.lvl]; }
 
 /* ---------- input ---------- */
 const BKEY = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowDown: 'down', KeyS: 'down', ArrowUp: 'jmp', KeyW: 'jmp', Space: 'jmp', KeyJ: 'atk', KeyZ: 'atk', KeyK: 'atk', KeyX: 'atk', Enter: 'atk' };
@@ -121,7 +129,7 @@ function bPlayer(dt) {
   p.blinkT -= dt; if (p.blinkT < -.12) p.blinkT = rnd(1.5, 4);
   p.scale = lerp(p.scale, pScale(p), Math.min(1, dt * 6));
   const free = p.state === 'idle' || p.state === 'run' || p.state === 'air';
-  if (p.state === 'transform') { p.vx = 0; p.vy = 0; p.pose = pose(P(STAND, { fa: [2.6, 3.0], ba: [-2.6, -3.0], lean: -.2 })); p.mood = 'angry'; if (p.t > 1.6) finishTransform(); return; }
+  if (p.state === 'transform') { p.vx = 0; p.vy = 0; p.pose = pose(P(STAND, { fa: [2.6, 3.0], ba: [-2.6, -3.0], lean: -.2 })); p.mood = 'angry'; if (p.t > p.tDur) finishTransform(); return; }
   if (p.state === 'swim') { // the shark's dive: a fin moves through the floor, then bursts up
     p.inv = .2; const mv = (BI.right ? 1 : 0) - (BI.left ? 1 : 0); if (mv) p.dir = mv; p.x += p.dir * 560 * dt; p.y = GY; if (Math.random() < .6) addP({ x: p.x - p.dir * 30, y: GY - 4, vx: -p.dir * 120, vy: rnd(-200, -80), size: rnd(4, 8), life: .4, max: .4, col: BS.St.theme === 'ice' ? '#ffffff' : '#c9b48a', grav: 900 });
     if (p.t > .85 || BI.atk || BI.jmp) { BI.atk = 0; BI.jmp = 0; p.state = 'air'; p.vy = -1100; p.onGround = false; p.t = 0; p.mouth = 1; sfx('big'); G.shake = 12; word(p.x, GY - 220, 'SHARK ATTACK!', '#9cc3e6', 46); burst(p.x, GY, 26, ['#ffffff', '#9cc3e6'], 600, 6, .6); hitArea(p.x, GY - 80, 170, 26 * pDmg(p) / 2, 0, 'launch', -800); }
@@ -131,8 +139,9 @@ function bPlayer(dt) {
   if (free && BI.atk) {
     BI.atk = 0; const set = ATK[p.form];
     let a;
-    if (!p.onGround) a = set.air;
-    else if (BI.down) a = set.special;
+    const lv = p.form === 'human' ? 3 : p.lvl;
+    if (!p.onGround) a = lv >= 2 ? set.air : set.chain[0];
+    else if (BI.down) a = lv >= 3 ? set.special : set.chain[0];
     else { const idx = p.comboT > 0 ? (p.combo + 1) % 3 : 0; p.combo = idx; a = set.chain[idx]; }
     startPAtk(p, a);
   } else if (p.state === 'attack' && BI.atk && p.t > p.atk.dur * .45 && p.atk !== ATK[p.form].air) { p.buffer = 1; BI.atk = 0; }
@@ -185,6 +194,7 @@ function endPAtk(p) {
 function atkBox(p, a) { const s = p.scale, [x, y, w, h] = a.box; return { x: p.dir > 0 ? p.x + x * s : p.x - (x + w) * s, y: p.y + y * s, w: w * s, h: h * s }; }
 function pAttackHits(p, a) {
   const box = atkBox(p, a), dmg = a.dmg * pDmg(p);
+  if (!a.tongue && box.y + box.h < p.y + 6) box.h = p.y + 6 - box.y;
   let any = false;
   if (a.tongue) { let best = null, bd = 1e9; for (const e of BS.enemies) if (!e.dead && overlap(box, eBox(e)) && Math.abs(e.x - p.x) < bd && !p.hitSet.has(e)) { best = e; bd = Math.abs(e.x - p.x); } p.tongueX = best ? best.x : p.x + p.dir * box.w; if (best) { p.hitSet.add(best); hitEnemyB(best, dmg, p.dir, a); best.x = lerp(best.x, p.x + p.dir * 70 * p.scale, .8); any = true; } }
   else for (const e of BS.enemies) if (!e.dead && !p.hitSet.has(e) && overlap(box, eBox(e))) {
@@ -200,7 +210,7 @@ function pAttackHits(p, a) {
 function hitArea(x, y, r, dmg, _, type, ky) { for (const e of BS.enemies) if (!e.dead && Math.abs(e.x - x) < r && Math.abs(e.y - (y + 40)) < 160) hitEnemyB(e, dmg, sign(e.x - x) || 1, { type, kx: 500, ky }); if (BS.boss && !BS.boss.dead) for (const hb of BS.boss.hurt()) if (hb.x < x + r && hb.x + hb.w > x - r && hb.y + hb.h > y - 120) { bossDamage(BS.boss, dmg, {}); break; } }
 function hurtPlayerB(dmg, dir, type = 'stun', ky = -300) {
   const p = BS.player; if (p.inv > 0 || p.state === 'transform' || p.state === 'swim' || BS.ended) return false;
-  dmg *= formOf(p).armor; p.hp -= dmg; p.inv = .9; p.flash = .15; G.flashR = .35; G.shake = Math.max(G.shake, 10); G.hitStop = .07; sfx('hurt');
+  dmg *= pArmor(p); p.hp -= dmg; p.inv = .9; p.flash = .15; G.flashR = .35; G.shake = Math.max(G.shake, 10); G.hitStop = .07; sfx('hurt');
   G.combo = 0; MUS.hype = false;
   burst(p.x, p.y - 90 * p.scale, 14, ['#ff4f7a', '#ffffff'], 380, 5, .5);
   if (p.state !== 'attack' || p.form === 'human' || dmg > 14) { p.state = 'hurt'; p.t = 0; p.atk = null; p.tongue = 0; p.vx = dir * 420; if (type === 'launch') { p.vy = ky; p.onGround = false; } }
@@ -221,15 +231,16 @@ function collect(it) {
   const p = BS.player; it.got = 1;
   if (it.kind === 'heart') { p.hp = Math.min(p.maxHp, p.hp + 35); sfx('heart'); word(p.x, p.y - 220, '+HEALTH', '#2ecc71', 34); return; }
   if (it.kind === 'orb') {
-    p.orbs++; sfx('heart'); G.flashW = .3; burst(it.x, it.y, 30, RAIN, 500, 6, .8, 200, 'paint');
-    if (p.orbs >= 3 && p.form === 'human') { p.state = 'transform'; p.t = 0; p.atk = null; BS.slow = .35; MUS.hype = true; sfx('roar'); banner('POWER UP!', '#ffd23f', 1.4); }
-    else { word(p.x, p.y - 230, p.orbs === 1 ? 'STRONGER!' : 'EVEN STRONGER!', '#ffd23f', 44); banner('ORB ' + p.orbs + ' OF 3', '#ffd23f', 1.1, p.orbs === 2 ? 'One more and you become a ' + BEASTS[BS.St.beast].name + '!' : 'Bigger and stronger!'); }
+    p.orbs = Math.min(3, p.orbs + 1); sfx('heart'); G.flashW = .3; burst(it.x, it.y, 30, RAIN, 500, 6, .8, 200, 'paint');
+    p.state = 'transform'; p.t = 0; p.atk = null; p.tDur = p.orbs === 1 ? 1.4 : 1; p.vx = 0; BS.slow = .35; MUS.hype = true; sfx('roar'); banner('POWER UP!', '#ffd23f', 1);
+    BS.go = 3;
   }
 }
 function finishTransform() {
-  const p = BS.player; p.form = BS.St.beast; p.state = 'idle'; p.inv = 1; BS.slow = 1; p.hp = p.maxHp;
+  const p = BS.player; p.form = BS.St.beast; p.lvl = p.orbs; p.state = 'idle'; p.inv = 1; BS.slow = 1; p.hp = p.maxHp;
   G.flashW = 1; G.shake = 24; sfx('super'); for (let i = 0; i < 4; i++) burst(p.x, p.y - 100, 30, RAIN, 700, 8, 1, 300, 'paint');
-  banner(BEASTS[p.form].name + ' POWER!', '#ffd23f', 3.2, HELP[p.form]);
+  const nm = BEASTS[p.form].name;
+  banner(p.lvl === 1 ? 'YOU ARE A ' + nm + '!' : p.lvl === 2 ? nm + ' LEVEL 2!' : 'MEGA ' + nm + '!', '#ffd23f', 3, NEWMOVE[p.form][p.lvl] + (p.lvl > 1 ? ' · Bigger and stronger!' : ''));
   BS.satT = Math.min(1, BS.satT + .15);
 }
 
@@ -254,7 +265,6 @@ function spawnWave(z) {
     const e = mkEnemyB(wpick(BS.St.mix), x, li); if (fromTop) { e.y = -100 - i * 80; e.vy = 0; e.onGround = false; }
     e.spawnDelay = i * .35; BS.enemies.push(e);
   }
-  if (z.wave === z.orbWave) { const e = mkEnemyB('carrier', z.x0 + z.w * .48, li); e.y = GY - 290; BS.enemies.push(e); word(e.x, e.y - 180, 'ORB CARRIER!', '#9fd8ff', 34); }
 }
 function hitEnemyB(e, dmg, dir, a = {}) {
   if (e.dead) return;
@@ -268,7 +278,7 @@ function hitEnemyB(e, dmg, dir, a = {}) {
   e.hp -= dmg;
   if (e.hp <= 0) return killB(e, dir, big);
   if (a.stun) { e.state = 'dizzy'; e.t = 0; e.stunT = a.stun; e.vx = dir * 200; return; }
-  if (big && e.kind !== 'brute') { e.state = 'down'; e.t = 0; e.vx = dir * (a.kx || 400) * .8; e.vy = a.ky || -400; e.onGround = false; e.spin = dir * 8; }
+  if (big && e.kind !== 'brute') { e.state = 'down'; e.t = 0; e.lt = 0; e.rot = 0; e.vx = dir * Math.abs(a.kx || 400) * .8; e.vy = a.ky || -400; e.onGround = false; }
   else { e.state = 'hurt'; e.t = 0; e.vx = dir * (e.kind === 'brute' ? 70 : 150); }
 }
 function killB(e, dir, big) {
@@ -287,13 +297,14 @@ function bEnemy(e, dt) {
   if (e.dead) {
     e.t += dt; e.vy += 2600 * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.rot += e.spin * dt;
     if (Math.abs(e.vx) > 600 && e.t < .7) for (const o of BS.enemies) if (o !== e && !o.dead && Math.abs(o.x - e.x) < 46 * o.scale && Math.abs(o.y - e.y) < 120) { hitEnemyB(o, 30, sign(e.vx), { type: 'launch', kx: 700, ky: -600 }); word(o.x, o.y - 200, 'STRIKE!', '#22e4ff', 40); }
-    if (e.y >= GY && e.vy > 0) { e.y = GY; e.bounce++; if (e.bounce === 1) dust(e.x, 6); e.vy *= -.3; e.vx *= .45; e.spin *= .4; if (e.bounce > 2) { e.vy = 0; e.vx *= .5; } }
+    if (e.y >= GY && e.vy > 0) { e.y = GY; e.bounce++; if (e.bounce === 1) dust(e.x, 6); e.vy *= -.25; e.vx *= .45; e.spin = 0; e.rot = 0; if (e.bounce > 1) { e.vy = 0; e.vx *= .5; } }
     if (e.t > 1.1) e.alpha -= dt * 3; return;
   }
   e.t += dt;
   const dx = p.x - e.x, dist = Math.abs(dx), dy = p.y - e.y, d = sign(dx) || e.dir;
   const walk = sp => { e.vx = sp; e.ph += dt * Math.abs(sp) / 24 / e.scale; };
-  if (e.state === 'down') { e.rot += (e.spin || 0) * dt; bodyPhys(e, dt); if (e.onGround) { e.vx *= Math.pow(.01, dt); e.spin = 0; e.rot = lerp(e.rot, 0, .3); } if (e.t > 1.1) { e.state = 'walk'; e.t = 0; e.rot = 0; } return; }
+  if (e.state === 'down') { bodyPhys(e, dt); if (!e.onGround) { e.rot = lerp(e.rot, -.5 * (sign(e.vx) || 1), Math.min(1, dt * 6)); e.lt = 0; } else { if (!e.lt) dust(e.x, 4); e.rot = 0; e.vx *= Math.pow(.01, dt); e.lt = (e.lt || 0) + dt; } if (e.lt > .7) { e.state = 'getup'; e.t = 0; } return; }
+  if (e.state === 'getup') { e.vx = 0; bodyPhys(e, dt); if (e.t > .35) { e.state = 'walk'; e.t = 0; } return; }
   if (e.state === 'hurt') { e.vx *= Math.pow(.02, dt); bodyPhys(e, dt); if (e.t > .32) { e.state = 'walk'; e.t = 0; } return; }
   if (e.state === 'dizzy') { e.vx *= Math.pow(.02, dt); bodyPhys(e, dt); if (Math.random() < .2) addP({ x: e.x + rnd(-20, 20), y: e.y - 150, vx: 0, vy: -20, size: 5, life: .4, max: .4, col: '#ffd23f', type: 'star' }); if (e.t > e.stunT) { e.state = 'walk'; e.t = 0; } return; }
   e.vx = 0;
@@ -354,11 +365,13 @@ function bFlow(dt) {
     const z = BS.lock, alive = BS.enemies.filter(e => !e.dead).length;
     if (alive === 0 && !BS.enemies.some(e => e.spawnDelay > 0)) {
       if (z.wave < z.waves.length - 1) { z.wave++; spawnWave(z); if (z.wave === z.waves.length - 1) banner('LAST WAVE!', '#ff8a1f', 1); }
-      else { z.done = true; BS.lock = null; BS.zi++; BS.go = 3; BS.satT = Math.min(.75, BS.satT + .25); sfx('win'); banner('GO! →', '#2ecc71', 1.2, BS.zi < 3 ? '' : 'The boss is waiting...'); BS.checkpoint = z.x0 + z.w + 60; for (let i = 0; i < 5; i++) burst(BS.cam + rnd(-400, 400), rnd(200, 450), 20, RAIN, 400, 6, 1, 300, 'paint'); }
+      else { z.done = true; BS.lock = null; BS.zi++; BS.satT = Math.min(.75, BS.satT + .25); sfx('win'); banner('ZONE CLEAR!', '#2ecc71', 1.4, 'Grab the power orb!'); spawnOrb(); BS.checkpoint = z.x0 + z.w + 60; for (let i = 0; i < 5; i++) burst(BS.cam + rnd(-400, 400), rnd(200, 450), 20, RAIN, 400, 6, 1, 300, 'paint'); }
     }
   }
-  BS.go = Math.max(0, BS.go - dt * .3);
+  BS.go = Math.max(0, BS.go - dt * .3); if (BS.pickups.some(it => it.kind === 'orb')) BS.go = 0;
 }
+
+function spawnOrb() { const p = BS.player, vw = VWW(); BS.pickups.push({ kind: 'orb', float: 1, x: clamp(p.x + p.dir * 180, BS.cam - vw / 2 + 120, BS.cam + vw / 2 - 120), y: -60, t: 0 }); sfx('star'); }
 
 /* ---------- bosses ---------- */
 function startBoss() {
@@ -443,14 +456,15 @@ function beastStep(dtRaw) {
   if (G.hitStop > 0) { G.hitStop -= dtRaw; dtRaw *= .06; }
   const dt = dtRaw * BS.slow;
   BS.t += dt;
+  const p = BS.player;
   bPlayer(dt);
   for (const e of BS.enemies) bEnemy(e, dt);
   bSpacing();
   BS.enemies = BS.enemies.filter(e => e.alpha > 0);
   bProjs(dt); bBoss(dt); bFlow(dt);
-  for (const it of BS.pickups) { if (it.vy !== undefined && !it.landed) { it.vy += 1500 * dt; it.y += it.vy * dt; const s = bLand(it.x, it.y - it.vy * dt, it.y + 20, false); if (s && it.vy > 0) { it.y = s.y - 20; it.landed = 1; } } it.t += dt; }
+  for (const it of BS.pickups) { if (it.float) { it.y = lerp(it.y, GY - 95, Math.min(1, dt * 2.2)); const dx = p.x - it.x; if (Math.abs(dx) < 600 && it.y > GY - 200) it.x += sign(dx) * Math.min(Math.abs(dx), 320 * dt); } else if (it.vy !== undefined && !it.landed) { it.vy += 1500 * dt; it.y += it.vy * dt; const s = bLand(it.x, it.y - it.vy * dt, it.y + 20, false); if (s && it.vy > 0) { it.y = s.y - 20; it.landed = 1; } } it.t += dt; }
   BS.pickups = BS.pickups.filter(it => !it.got);
-  const vw = VWW(), p = BS.player;
+  const vw = VWW();
   const target = BS.lock ? BS.lock.x0 + vw / 2 : Math.max(vw / 2, p.x + p.dir * 80);
   BS.cam = lerp(BS.cam, Math.min(target, BS.end - vw / 2), Math.min(1, dt * (BS.lock ? 4 : 5)));
   G.cam = BS.cam;
@@ -484,7 +498,7 @@ function drawBeastWorld(dt) {
   // boss behind fighters
   const b = BS.boss;
   if (b) drawBossB(b);
-  for (const e of BS.enemies) if (e.dead && !(e.spawnDelay > 0)) { e.pose = pose(e.bounce > 2 ? DOWN : FLAIL); if (e.bounce > 2) e.rot = lerp(e.rot, 0, .2); drawFig(e); }
+  for (const e of BS.enemies) if (e.dead && !(e.spawnDelay > 0)) { e.pose = pose(e.bounce >= 1 ? DOWN : FLAIL); drawFig(e); }
   for (const e of BS.enemies) if (!e.dead && !(e.spawnDelay > 0)) drawEnemyB(e);
   // player
   if (!(p.inv > 0 && p.state !== 'attack' && p.state !== 'transform' && p.state !== 'swim' && (T * 14 | 0) % 2)) drawPlayerB(p);
@@ -502,12 +516,13 @@ function drawPlayerB(p) {
   if (p.state === 'swim') { const x = p.x, y = GY; g.fillStyle = '#3b5a7c'; g.strokeStyle = '#122238'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - p.dir * 30, y); g.quadraticCurveTo(x - p.dir * 10, y - 60, x + p.dir * 20, y - 70); g.quadraticCurveTo(x + p.dir * 10, y - 30, x + p.dir * 30, y); g.closePath(); g.fill(); g.stroke(); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(x - 50, y - 3, 100, 5); return; }
   if (p.state === 'transform') { const k = Math.min(1, p.t / 1.6); for (let i = 0; i < 3; i++) addP({ x: p.x + rnd(-60, 60), y: p.y - rnd(0, 40), vx: 0, vy: -rnd(200, 500), size: rnd(4, 8), life: .6, max: .6, col: pick(RAIN), type: 'star' }); aura(p.x, p.y - 90, 120 + k * 120, 'rgba(255,240,170,A)', .4 + k * .5); }
   if (p.form === 'human') { if (p.orbs > 0) aura(p.x, p.y - 80 * p.scale, (70 + p.orbs * 25) * p.scale, p.orbs === 1 ? 'rgba(34,228,255,A)' : 'rgba(255,210,63,A)', .25 + .1 * Math.sin(T * 6)); drawFig(p); if (p.flash > 0) drawFig(p, { ghost: '#ffffff', alpha: p.flash * 6 }); }
-  else { const pts = drawBeast(p); if (p.tongue > 0 && p.form === 'lizard') { const mx = pts.mouth[0], my = pts.mouth[1], tx = lerp(mx, p.tongueX || mx + p.dir * 340, p.tongue); g.strokeStyle = '#7a1424'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo((mx + tx) / 2, my - 20, tx, my + 6); g.stroke(); g.strokeStyle = '#ff6f8f'; g.lineWidth = 7; g.stroke(); oval(tx, my + 6, 11, 9, '#ff6f8f'); } }
+  else { p.aura = p.lvl >= 3; const pts = drawBeast(p); if (p.tongue > 0 && p.form === 'lizard') { const mx = pts.mouth[0], my = pts.mouth[1], tx = lerp(mx, p.tongueX || mx + p.dir * 340, p.tongue); g.strokeStyle = '#7a1424'; g.lineWidth = 12; g.lineCap = 'round'; g.beginPath(); g.moveTo(mx, my); g.quadraticCurveTo((mx + tx) / 2, my - 20, tx, my + 6); g.stroke(); g.strokeStyle = '#ff6f8f'; g.lineWidth = 7; g.stroke(); oval(tx, my + 6, 11, 9, '#ff6f8f'); } }
 }
 function drawEnemyB(e) {
   let ps;
   if (e.state === 'hurt') ps = pose(HURT);
-  else if (e.state === 'down') ps = pose(e.onGround ? DOWN : FLAIL);
+  else if (e.state === 'down') ps = pose(e.onGround ? DOWN : HURT);
+  else if (e.state === 'getup') ps = lp(DOWN, STAND, ease(Math.min(1, e.t / .35)));
   else if (e.state === 'dizzy') ps = pose(P(HURT, { lean: -.2 + Math.sin(T * 8) * .2 }));
   else if (e.state === 'wind') ps = lp(STAND, WIND, ease(Math.min(1, e.t / e.windT)));
   else if (e.state === 'strike') ps = pose(e.weapon && e.weapon !== 'laser' ? P(STRIKE, { fa: [1.1, .9], lean: .45 }) : STRIKE);
@@ -553,8 +568,8 @@ function drawBeastHUD(dt) {
   if (p.form === 'human') drawFig({ x: 0, y: 30, dir: 1, scale: 1, pose: pose(STAND), skin: p.skin, mood: '', blinkT: 2 }, { noShadow: 1 }); else { const f = { form: p.form, x: 0, y: 110, dir: 1, scale: 1, pose: pose(STAND), mood: 'angry' }; g.save(); g.beginPath(); g.arc(0, -68, 66, 0, 7); g.clip(); drawBeast(f); g.restore(); }
   g.restore();
   const hk = clamp(p.hp / p.maxHp, 0, 1); g.fillStyle = '#000'; g.fillRect(96, 26, 266, 26); g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(99, 29, 260, 20); const hg = g.createLinearGradient(99, 0, 359, 0); hg.addColorStop(0, hk > .3 ? '#2ecc71' : '#ff3b3b'); hg.addColorStop(1, hk > .3 ? '#a8f0c0' : '#ff8a8a'); g.fillStyle = hg; g.fillRect(99, 29, 260 * hk, 20);
-  txt(p.form === 'human' ? (p.orbs ? 'POWERED UP' : 'YOU') : BEASTS[p.form].name, 104, 70, 16, '#ffffff', 'left');
-  for (let i = 0; i < 3; i++) { const x = 250 + i * 36, y = 72, on = i < p.orbs || p.form !== 'human'; g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); if (on) { const gr = g.createRadialGradient(x, y, 1, x, y, 13); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, `hsl(${(T * 200 + i * 90) % 360},95%,60%)`); g.fillStyle = gr; } else g.fillStyle = 'rgba(255,255,255,.15)'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
+  txt(p.form === 'human' ? 'YOU' : (p.lvl >= 3 ? 'MEGA ' : '') + BEASTS[p.form].name + (p.lvl < 3 ? ' LV' + p.lvl : ''), 104, 70, 16, '#ffffff', 'left');
+  for (let i = 0; i < 3; i++) { const x = 250 + i * 36, y = 72, on = i < p.orbs; g.fillStyle = '#000'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.fill(); if (on) { const gr = g.createRadialGradient(x, y, 1, x, y, 13); gr.addColorStop(0, '#ffffff'); gr.addColorStop(1, `hsl(${(T * 200 + i * 90) % 360},95%,60%)`); g.fillStyle = gr; } else g.fillStyle = 'rgba(255,255,255,.15)'; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); }
   // stage + go arrow
   txt(BS.St.title.toUpperCase(), W / 2, 30, 20, '#ffffff', 'center');
   if (!BS.boss) { const done = BS.zones.filter(z => z.done).length; for (let i = 0; i < 4; i++) { const x = W / 2 - 54 + i * 36; g.fillStyle = '#000'; g.beginPath(); g.arc(x, 60, 10, 0, 7); g.fill(); g.fillStyle = i < done ? '#2ecc71' : i === 3 ? '#ff3b3b' : 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(x, 60, 7, 0, 7); g.fill(); } }
